@@ -49,11 +49,13 @@ NO_MCP = os.path.join(HOME, 'no-mcp.json')
 MODELS = {'opus': 'opus', 'sonnet': 'sonnet', 'haiku': 'haiku'}
 API_MODELS = {'opus': 'claude-opus-5-5', 'sonnet': 'claude-sonnet-5-5', 'haiku': 'claude-haiku-5-5'}
 EFFORTS = {'low', 'medium', 'high', 'xhigh', 'max'}   # anything else: the default of Claude Code or of the model
-VERSION = 9   # 2: /paper/add; 3: /topic/tag; 4: the Claude API engine (/engine); 5: copies of uploaded papers (/upload);
+VERSION = 10  # 2: /paper/add; 3: /topic/tag; 4: the Claude API engine (/engine); 5: copies of uploaded papers (/upload);
               # 6: papers to add wait in a queue (/paper/add?id=, /paper/adds), for the extension and the MCP server;
               # 7: lists (/lists: papers into or out of a list; /lists/changes; /paper/add takes lists);
               # 8: stars too (/papers/edit, the same as /lists with star; /papers/changes has both)
               # 9: side chats (/chat/side: a quick question about words in an answer, to Haiku, in its own conversation)
+              # 10: an answer belongs to its conversation, not its paper: New chat and History while one is being written
+              #     leave it writing in its own chat (conv in /chat, /chats, /chat/send and /chat/stop)
 UPLOAD_KINDS = {'pdf': 'application/pdf', 'video': 'video/mp4'}
 UPLOAD_MAX = 4 << 30   # 4 GB
 
@@ -64,7 +66,8 @@ if not os.path.exists(NO_MCP):
     with open(NO_MCP, 'w') as f: json.dump({'mcpServers': {}}, f)
 
 _lock = threading.Lock()
-_running = {}   # paper id -> subprocess.Popen (side chats: 'side:' + paper id)
+_chat_lock = threading.RLock()   # a paper's chat files: which is the current one, and what's written to them
+_running = {}   # the answers being written: run_key(paper id, its conversation) -> subprocess.Popen or ApiTurn (side chats: 'side:' + paper id)
 _side_tid = {}   # paper id -> the side chat being answered (one at a time per paper)
 _adds = {'jobs': [], 'proc': None, 'wake': threading.Event()}   # papers to add, in the order asked (the finished ones too,
 # the last ADDS_KEPT); one is added at a time. The asker follows its job: GET /paper/add?id=<job>, or all of them: /paper/adds
@@ -268,6 +271,35 @@ def code_stream(proc, emit):
     return text, result
 
 
+# A conversation is known by its id (conv), wherever its file is: current or, after New chat or History, an earlier
+# one. The page makes the id up for a new chat, and the first message sent brings it here.
+def run_key(pid, conv): return f'{pid}:{conv}'
+def is_running(pid, c): return bool(c.get('conv')) and run_key(pid, c['conv']) in _running
+
+
+def conv_path(pid, conv):
+    """The file that holds this conversation (None: there's none, e.g. the paper was removed)."""
+    if not conv: return None
+    if load_chat(pid).get('conv') == conv: return chat_file(pid)
+    base = safe_id(pid)
+    for f in os.listdir(CHATS):
+        if f.startswith(base + '.') and f.endswith('.json') and f[len(base) + 1:-5].isdigit() and read_json(os.path.join(CHATS, f), {}).get('conv') == conv:
+            return os.path.join(CHATS, f)
+    return None
+
+
+def save_conv(pid, c):
+    with _chat_lock:
+        path = conv_path(pid, c.get('conv'))
+        if path: write_json(path, c)
+        return bool(path)
+
+
+def stop_paper(pid):
+    for k, p in list(_running.items()):
+        if (k == 'side:' + pid or k.startswith(pid + ':')) and p: p.terminate()
+
+
 def archive_current(pid):
     """Keep the current conversation as an earlier one (a unique name, so nothing is ever overwritten)."""
     ts = int(time.time())
@@ -282,10 +314,11 @@ def chat_list(pid):
         if f == base + '.json': key = 'current'
         elif f.startswith(base + '.') and f.endswith('.json') and f[len(base) + 1:-5].isdigit(): key = f[len(base) + 1:-5]
         else: continue
-        msgs = read_json(os.path.join(CHATS, f), {}).get('messages') or []
+        c = read_json(os.path.join(CHATS, f), {})
+        msgs = c.get('messages') or []
         if not msgs: continue
         first = next((m.get('text') for m in msgs if m.get('role') == 'user' and m.get('text')), '') or 'Figure or passage'
-        out.append({'id': key, 'title': first[:140], 'count': len(msgs), 'updated': msgs[-1].get('ts') or 0})
+        out.append({'id': key, 'title': first[:140], 'count': len(msgs), 'updated': msgs[-1].get('ts') or 0, 'conv': c.get('conv') or '', 'running': is_running(pid, c)})
     return sorted(out, key=lambda c: -c['updated'])
 
 
@@ -618,7 +651,7 @@ class Handler(BaseHTTPRequestHandler):
             pid = urllib.request.unquote(params.get('paper', ''))
             c = load_chat(pid)
             # fresh: the bridge doesn't have this conversation's paper yet (the page then sends its text and PDF)
-            return self.reply(200, {'messages': c['messages'], 'model': c.get('model', 'opus'), 'running': pid in _running, 'fresh': not c.get('paper_text'),
+            return self.reply(200, {'messages': c['messages'], 'model': c.get('model', 'opus'), 'conv': c.get('conv') or '', 'running': is_running(pid, c), 'fresh': not c.get('paper_text'),
                                     'engine': engine(), 'api': bool(config().get('api_key')),
                                     'side': side_view(pid, c['messages']), 'side_running': _side_tid.get(pid) if ('side:' + pid) in _running else None})
         return self.reply(404, {'error': 'not found'})
@@ -646,21 +679,23 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {'ok': True})
         if path == '/chat/new':
             pid = data.get('paper', '')
-            c = load_chat(pid)
-            if c['messages']: archive_current(pid)   # keep the old conversation, start a fresh one
-            write_json(chat_file(pid), {'paper': pid, 'session': None, 'model': c.get('model', 'opus'), 'messages': []})
+            with _chat_lock:
+                c = load_chat(pid)
+                if c['messages'] or is_running(pid, c): archive_current(pid)   # keep the old conversation (an answer being written goes on in it), start a fresh one
+                write_json(chat_file(pid), {'paper': pid, 'session': None, 'model': c.get('model', 'opus'), 'messages': []})
             return self.reply(200, {'ok': True})
         if path == '/chat/switch':   # go back to an earlier conversation; the current one is kept
             pid, key = data.get('paper', ''), str(data.get('id', ''))
-            if pid in _running: return self.reply(409, {'error': 'busy'})
             target = chat_file(pid)[:-5] + f'.{key}.json'
-            if not key.isdigit() or not os.path.exists(target): return self.reply(404, {'error': 'no such chat'})
-            cur = chat_file(pid)
-            if load_chat(pid)['messages']: archive_current(pid)
-            os.replace(target, cur)
+            with _chat_lock:
+                if not key.isdigit() or not os.path.exists(target): return self.reply(404, {'error': 'no such chat'})
+                c = load_chat(pid)
+                if c['messages'] or is_running(pid, c): archive_current(pid)
+                os.replace(target, chat_file(pid))
             return self.reply(200, {'ok': True})
         if path == '/chat/stop':
-            p = _running.get(('side:' if data.get('side') else '') + data.get('paper', ''))
+            pid = data.get('paper', '')
+            p = _running.get('side:' + pid if data.get('side') else run_key(pid, data.get('conv') or load_chat(pid).get('conv') or ''))
             if p: p.terminate()
             return self.reply(200, {'ok': True})
         if path == '/chat/send':
@@ -687,8 +722,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/paper/forget':   # an uploaded paper was removed: keep nothing of it
             pid = data.get('paper', '')
             if not re.fullmatch(r'up-[0-9a-f]{12}', pid): return self.reply(400, {'error': 'only uploaded papers'})
-            if pid in _running: _running[pid] and _running[pid].terminate()
-            return self.reply(200, {'ok': True, 'removed': forget_paper(pid)})
+            stop_paper(pid)
+            with _chat_lock: return self.reply(200, {'ok': True, 'removed': forget_paper(pid)})
         if path == '/paper/add':   # add a paper you chose: research (Claude, read-only), then publish (add_paper.py); it waits its turn
             text = str(data.get('input', '')).strip()[:2000]
             if not text: return self.reply(400, {'error': 'input'})
@@ -734,13 +769,17 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---- one turn: Claude Code (this paper's session) or the API (the conversation kept here), streamed back ----
     def send_chat(self, d):
-        pid = d.get('paper', '')
+        pid, conv = d.get('paper', ''), str(d.get('conv') or '')
         if not pid: return self.reply(400, {'error': 'paper'})
-        with _lock:
-            if pid in _running: return self.reply(409, {'error': 'busy'})
-            _running[pid] = None
+        if not re.fullmatch(r'[A-Za-z0-9_-]{4,40}', conv): conv = ''
+        with _chat_lock:
+            path = conv_path(pid, conv)   # the conversation it's for; one the page has just begun is the current file, still without an id
+            c = read_json(path, None) if path else load_chat(pid)
+            if not c.get('conv'): c['conv'] = conv or uuid.uuid4().hex[:12]; write_json(chat_file(pid), c)
+            key = run_key(pid, c['conv'])
+            if key in _running: return self.reply(409, {'error': 'busy'})
+            _running[key] = None
         try:
-            c = load_chat(pid)
             model = d.get('model') if d.get('model') in MODELS else c.get('model', 'opus')
             eng = engine()
             pdf_path = os.path.join(WORK, 'papers', safe_id(pid) + '.pdf')
@@ -762,7 +801,7 @@ class Handler(BaseHTTPRequestHandler):
             now, at = time.time(), len(c['messages'])
             c['messages'].append({'role': 'user', 'text': d.get('display', d.get('message', '')), 'quotes': d.get('quotes') or [], 'images': len(names), 'mentions': d.get('mentions') or [], 'auto': bool(d.get('auto')), 'ts': now})   # what you typed, not the wrapped prompt
             c['model'] = model
-            write_json(chat_file(pid), c)
+            save_conv(pid, c)
 
             self.send_response(200); self.cors()
             self.send_header('Content-Type', 'application/x-ndjson'); self.send_header('Cache-Control', 'no-store')
@@ -781,17 +820,21 @@ class Handler(BaseHTTPRequestHandler):
                 text, err, state = run(c, d, pid, model, names, missed, profile, emit)
             except Exception as e:
                 text, err, state = '', str(e) or type(e).__name__, {}
-            c, ats = load_chat(pid), time.time()
-            if len(c['messages']) > at and c['messages'][at].get('ts') == now:   # still this conversation (not a New chat meanwhile)
-                if text: c['messages'].append({'role': 'assistant', 'text': text, 'ts': ats, 'model': model, 'engine': eng})
-                c.update(state)
-                if text: c[seen_key] = len(c['messages'])   # (a question that got no answer is never passed on: see earlier_turns)
-                write_json(chat_file(pid), c)
+            with _chat_lock:
+                path, ats = conv_path(pid, c['conv']), time.time()   # wherever it is now (a New chat meanwhile makes it an earlier one)
+                c = read_json(path, {}) if path else {}
+                msgs = c.get('messages') or []
+                if len(msgs) > at and msgs[at].get('ts') == now:
+                    if text: msgs.append({'role': 'assistant', 'text': text, 'ts': ats, 'model': model, 'engine': eng})
+                    c.update(state)
+                    if text: c[seen_key] = len(msgs)   # (a question that got no answer is never passed on: see earlier_turns)
+                    write_json(path, c)
+            _running.pop(key, None)   # (before the page hears it's done: it may send the next message at once)
             emit({'t': 'done', 'engine': eng, 'error': err if not text else '', 'ts': ats if text else None, 'uts': now})   # (ts: the answer's, which side chats are tied to)
             try: self.wfile.write(b'0\r\n\r\n'); self.wfile.flush()
             except Exception: pass
         finally:
-            _running.pop(pid, None)
+            _running.pop(key, None)
 
     def side_chat(self, d):
         """A side chat: a quick question about words in one of the main chat's answers, to a cheaper model, in its own
@@ -908,10 +951,10 @@ class Handler(BaseHTTPRequestHandler):
                 ('--session-id' if fresh else '--resume'), session]
         env = dict(os.environ); env['PATH'] = os.path.dirname(claude_bin()) + ':' + env.get('PATH', '/usr/bin:/bin')
         proc = subprocess.Popen(args, cwd=WORK, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
-        _running[pid] = proc
+        _running[run_key(pid, c['conv'])] = proc
         proc.stdin.write('\n\n'.join(parts).encode()); proc.stdin.close()
         c['session'] = session
-        write_json(chat_file(pid), c)
+        save_conv(pid, c)
 
         text, result = code_stream(proc, emit)
         err = '' if result else (proc.stderr.read().decode(errors='replace')[-600:] or 'stopped')
@@ -920,7 +963,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_turn(self, c, d, pid, model, names, missed, profile, emit):
         turn = ApiTurn()
-        _running[pid] = turn
+        _running[run_key(pid, c['conv'])] = turn
         try: anthropic, client = anthropic_sdk()
         except ImportError: return '', 'the Anthropic SDK isn\'t installed for the bridge: run bash bridge/api_setup.sh', {}
         hist = c.get('api') or []

@@ -957,7 +957,7 @@ body.tok-mode .tok-cues { display: block; position: absolute; inset: 0; pointer-
 .hw-tools .sel-icon[aria-disabled="true"] { opacity: 0.35; pointer-events: none; }
 .off-view .ui-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 #readerNotesBtn { border-color: transparent; }
-#readerNotesBtn[aria-pressed="true"] { background: rgba(251,177,60,0.14); border-color: transparent; }
+#readerNotesBtn[aria-pressed="true"], #readerDrawBtn[aria-pressed="true"] { background: rgba(251,177,60,0.14); border-color: transparent; }
 .reader-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; height: 32px; padding: 0 8px; background: none; border: 1px solid transparent; border-radius: 8px; color: var(--text-secondary); font: inherit; font-size: 15px; cursor: pointer; text-decoration: none; transition: background 0.15s, color 0.15s, border-color 0.15s; }
 .reader-btn:hover { background: rgba(255,255,255,0.07); color: var(--text); }
 .reader-btn svg { width: 18px; height: 18px; fill: currentColor; }
@@ -985,6 +985,10 @@ body.tok-mode .tok-cues { display: block; position: absolute; inset: 0; pointer-
 .inkLayer path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .reader.dark .inkLayer { filter: invert(0.9) hue-rotate(180deg); }   /* like the page: dark ink turns light */
 .reader-body.inking .textLayer, .reader-body.inking .textLayer span { cursor: crosshair; user-select: none; -webkit-user-select: none; }
+/* Writing with the mouse: a cross for the pen, a circle the size of what it rubs out for an eraser, anywhere on the page */
+.reader-body.by-mouse .reader-page, .reader-body.by-mouse .reader-page * { cursor: crosshair; }
+.reader-body.by-mouse[data-tool^="erase"] .reader-page, .reader-body.by-mouse[data-tool^="erase"] .reader-page * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='9.5' fill='rgba(255,255,255,0.35)' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='11' cy='11' r='9.5' fill='none' stroke='%23555' stroke-width='1.3'/%3E%3C/svg%3E") 11 11, crosshair; }
+.reader-body.by-mouse .reader-page .anno-mark, .reader-body.by-mouse .reader-page .anno-mark * { cursor: pointer; }
 .reader-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .reader-col .reader-body { flex: 1; min-height: 0; }
 /* the Pencil's tools: a strip across the top of the paper's column (it takes its own height; never over the paper or the panel) */
@@ -1022,7 +1026,7 @@ body.tok-mode .tok-cues { display: block; position: absolute; inset: 0; pointer-
 .sel-dot.pen-dot::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--hc); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3); }
 .reader.dark .ink-bar .pen-dot::before, .hw-tools .pen-dot::before { filter: invert(0.9) hue-rotate(180deg); }
 .ink-bar .sel-icon.on { background: rgba(255,255,255,0.12); color: var(--text); }
-.ink-bar .sel-icon.ink-eraser.on { background: rgba(251,177,60,0.16); color: var(--accent); }
+.ink-bar .sel-icon.draw.on, .ink-bar .sel-icon.ink-eraser.on { background: rgba(251,177,60,0.16); color: var(--accent); }
 .ink-bar .sel-dot.on.resting { border-color: rgba(255,255,255,0.35); }
 .ink-bar .ink-size.on.resting { background: rgba(255,255,255,0.05); }
 .ink-bar .ink-size.on.resting i { background: var(--text-secondary); }
@@ -1085,7 +1089,7 @@ body.tok-mode .tok-cues { display: block; position: absolute; inset: 0; pointer-
 @media (max-width: 700px) {
   .reader-bar { gap: 6px; padding: 0 8px; }
   /* a phone: pinch zooms and there's no Pencil, so the bar keeps just what earns its place, and the title fits */
-  .reader-back span, .reader-pageno, .reader-zoom, .reader-zen-btn { display: none; }
+  .reader-back span, .reader-pageno, .reader-zoom, .reader-zen-btn, .rt-draw-btn { display: none; }
   .reader-title { font-size: 14px; }
   .reader-btn.reader-text { font-size: 12px; padding: 0 8px; white-space: nowrap; }
   .reader-tools, .rt-group { flex: none; gap: 4px; }
@@ -1107,8 +1111,10 @@ body.tok-mode .tok-cues { display: block; position: absolute; inset: 0; pointer-
 .rp-resize:hover::after, .rp-resize:focus-visible::after, .rp-resize.dragging::after { background: rgba(251,177,60,0.55); }
 .rp-resize:focus { outline: none; }
 .reader.resizing, .reader.resizing * { cursor: col-resize !important; user-select: none !important; }
-#readerNotesBtn[aria-pressed="true"] { color: var(--accent); border-color: transparent; }
+#readerNotesBtn[aria-pressed="true"], #readerDrawBtn[aria-pressed="true"] { color: var(--accent); border-color: transparent; }
 /* Notes and chat: the panel's icon, which shows or hides the panel (no count: a number means nothing on a panel) */
+.rt-draw-btn[hidden] { display: none; }
+.rt-draw-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .rt-panel-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .annoLayer { position: absolute; inset: 0; z-index: 0; pointer-events: none; mix-blend-mode: screen; }
 /* Highlights sit under the words. The layer (not each highlight: a layer is its own group, so a highlight inside
@@ -2734,6 +2740,7 @@ html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.o
         <button class="reader-btn reader-zen-btn" id="readerZenBtn" onclick="enterZen()" title="Full screen: just the paper and one toolbar (f)" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       </span>
       <span class="rt-group rt-work">
+        <button class="reader-btn rt-draw-btn" id="readerDrawBtn" hidden onclick="toggleInk()" title="Write and draw on the page with the mouse, or erase (w)" aria-label="Write on the page" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L15.6 5a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z"/><path d="M13.8 6.8l3.4 3.4"/></svg></button>
         <button class="reader-btn rt-panel-btn" id="readerNotesBtn" onclick="toggleReaderPanel()" title="Notes and chat (n)" aria-label="Notes and chat" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M14.5 4v16M17 8.5h1.5M17 11.5h1.5"/></svg></button>
       </span>
       <span class="rt-more-wrap">
@@ -2751,7 +2758,7 @@ html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.o
   </div>
   <div class="reader-split">
     <div class="reader-col">
-      <div class="ink-bar" id="inkBar" role="toolbar" aria-label="Pencil tools"></div>
+      <div class="ink-bar" id="inkBar" role="toolbar" aria-label="Pens and erasers"></div>
       <div class="reader-body" id="readerBody" tabindex="-1"></div>
     </div>
     <div class="rp-resize" id="rpResize" role="separator" aria-orientation="vertical" aria-label="Resize the panel" tabindex="0" title="Drag to resize · double-click to reset"></div>
@@ -2839,6 +2846,7 @@ html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.o
         <dt><kbd>&darr;</kbd> <kbd>&uarr;</kbd> <kbd>Space</kbd></dt><dd>Scroll (PageUp / PageDown, Home / End too)</dd>
         <dt><kbd>+</kbd> <kbd>&minus;</kbd></dt><dd>Zoom</dd>
         <dt class="owner-only"><kbd>n</kbd></dt><dd class="owner-only">Notes and chat</dd>
+        <dt class="owner-only"><kbd>w</kbd></dt><dd class="owner-only">Write on the page with the mouse (or the Pencil), or stop; <kbd>&#8984;</kbd> <kbd>z</kbd> undoes a stroke</dd>
         <dt><kbd>d</kbd></dt><dd>Dark pages</dd>
         <dt><kbd>f</kbd></dt><dd>Full screen</dd>
         <dt class="owner-only"><kbd>&#8984;</kbd> <kbd>Enter</kbd></dt><dd class="owner-only">Save the note or comment you&rsquo;re writing</dd>
@@ -8985,12 +8993,15 @@ document.addEventListener('keydown', e => {
     else if (_acId) closeAnnoCard();
     else if (document.getElementById('selBar').classList.contains('open')) { hideSelBar(); window.getSelection().removeAllRanges(); }
     else if (document.getElementById('chatAskSel')) { document.getElementById('chatAskSel').remove(); window.getSelection().removeAllRanges(); }
+    else if (Ink.on && !pencilDevice()) setPencilMode('read');   // the mouse stops writing first
     else if (document.getElementById('reader').classList.contains('zen')) exitZen();   // full screen: Esc leaves it first
     else closeReader();
   }
   else if ((e.key === '+' || e.key === '=') && !e.metaKey && !e.ctrlKey) { e.preventDefault(); readerZoom(1); }
   else if (e.key === '-' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); readerZoom(-1); }
+  else if (e.key === 'z' && (e.metaKey || e.ctrlKey) && !e.shiftKey && Ink.on && Ink.undo.length) { e.preventDefault(); undoInk(); }
   else if (e.metaKey || e.ctrlKey || e.altKey) return;
+  else if (e.key === 'w' && isOwner() && canDraw() && _reader.doc) { e.preventDefault(); toggleInk(); }
   else if (e.key === 'n' && isOwner() && !document.getElementById('reader').classList.contains('no-doc')) { e.preventDefault(); toggleReaderPanel(); }
   else if (e.key === 'd' && !document.getElementById('reader').classList.contains('no-doc')) { e.preventDefault(); toggleReaderDark(); }
   else if (e.key === 'f') { e.preventDefault(); if (document.getElementById('reader').classList.contains('zen')) exitZen(); else enterZen(); }
@@ -10170,7 +10181,7 @@ function openAnnoCard(id, focusNote, write) {   // write: open its writing card 
   if (_acId !== id) { _acOrigin = { id, kind: a.kind, color: a.color, note: a.note || '', hand: a.hand }; _acMoved = null; }
   _acId = id;
   // a comment with writing opens ready to write on (where something can write: not a phone's finger)
-  if (!(_hw && _hw.where === 'card' && _hw.id === 'a:' + id) && (write || hasHand(a)) && (pencilDevice() || !matchMedia('(pointer: coarse)').matches)) acStartWriting(a);
+  if (!(_hw && _hw.where === 'card' && _hw.id === 'a:' + id) && (write || hasHand(a)) && canDraw()) acStartWriting(a);
   const writing = !!(_hw && _hw.where === 'card' && _hw.id === 'a:' + id);
   const card = document.getElementById('annoCard');
   card.style.setProperty('--hc', annoHc(a));
@@ -10185,7 +10196,7 @@ function openAnnoCard(id, focusNote, write) {   // write: open its writing card 
       ${canAskClaude() && !(_acPending && _acPending.id === id) ? `<button class="sel-icon" onclick="askAboutAnno('${id}')" title="Ask Claude about this" aria-label="Ask Claude about this">${ICON_ASK}</button>` : ''}
       <button class="sel-icon" onclick="copyAnnoQuote('${id}')" title="Copy quote" aria-label="Copy quote">${ICON_COPY}</button>
       <button class="sel-icon danger" onclick="deleteAnno('${id}')" title="Delete" aria-label="Delete">${ICON_TRASH}</button></div>
-    <div class="ac-comment"><textarea id="acNote" rows="1" placeholder="${writing ? 'Type a comment\u2026' : 'Add a comment\u2026'}" title="Markdown and $math$ work \u00b7 ${MOD_KEY}\u21b5 or Esc to close" oninput="acGrow(this); acNoteInput()" onkeydown="if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); closeAnnoCard(); }">${esc(a.note || '')}</textarea>${pencilDevice() && !writing ? `<button class="sel-icon ac-write" onclick="acWrite('${id}')" title="Write the comment with the Pencil" aria-label="Write the comment">${ICON_WRITE}</button>` : ''}</div>
+    <div class="ac-comment"><textarea id="acNote" rows="1" placeholder="${writing ? 'Type a comment\u2026' : 'Add a comment\u2026'}" title="Markdown and $math$ work \u00b7 ${MOD_KEY}\u21b5 or Esc to close" oninput="acGrow(this); acNoteInput()" onkeydown="if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); closeAnnoCard(); }">${esc(a.note || '')}</textarea>${canDraw() && !writing ? `<button class="sel-icon ac-write" onclick="acWrite('${id}')" title="Write the comment with ${drawWith()}" aria-label="Write the comment">${ICON_WRITE}</button>` : ''}</div>
     ${writing ? hwEditorHTML() : hasHand(a) ? hwViewHTML({ id: 'a:' + id, hand: a.hand }) : ''}`;
   card.classList.toggle('writing', writing);
   popIn(card);
@@ -10587,7 +10598,7 @@ const pressClosesCard = e => !!(_acPress && _acPress.id === e.pointerId);
   };
   body.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
-    if (e.buttons) { if (hoverId) setHover(null, null); return; }   // selecting text: keep the text cursor
+    if (e.buttons || Ink.on) { if (hoverId) setHover(null, null); return; }   // selecting text: keep the text cursor
     cancelAnimationFrame(hoverFrame);
     hoverFrame = requestAnimationFrame(() => {
       const pg = e.target.closest && e.target.closest('.reader-page');
@@ -10633,7 +10644,7 @@ const PENCIL_KEY = 'scholar_pencil_v1';
   if (v.hl === 'note' || HL_COLORS.includes(v.hl)) Pencil.hl = v.hl;
   if (PEN_COLORS[v.color]) Ink.color = v.color;
   if (INK_SIZES[v.size]) Ink.size = v.size; } catch (e) {}
-  if (!isOwner()) Pencil.mode = 'read'; })();   // a visitor's Pencil only reads (the saved mode waits for you)
+  if (!isOwner() || !(navigator.maxTouchPoints > 1)) Pencil.mode = 'read'; })();   // a visitor's Pencil only reads (the saved mode waits for you); a mouse starts by reading
 function savePencil() { try { localStorage.setItem(PENCIL_KEY, JSON.stringify({ mode: Pencil.mode, hl: Pencil.hl === 'ask' ? Pencil.before : Pencil.hl, color: Ink.color, size: Ink.size })); } catch (e) {} }
 function lastHlColor() { try { const c = localStorage.getItem('scholar_pen_hl'); return HL_COLORS.includes(c) ? c : 'orange'; } catch (e) { return 'orange'; } }
 function rememberHlColor(c) { try { if (c) localStorage.setItem('scholar_pen_hl', c); } catch (e) {} }
@@ -10641,6 +10652,10 @@ function pencilHl() { return Pencil.hl === 'ask' && !canAskClaude() ? Pencil.bef
 function pencilAskDone() { if (Pencil.hl === 'ask') { Pencil.hl = Pencil.before; Pencil.before = null; } }
 /* A device that can have a Pencil (an iPad; not a phone, not a Mac) gets the strip with the switch at all times */
 const pencilDevice = () => navigator.maxTouchPoints > 1 && !readerPhone();
+/* Where something can write: the Pencil, or a mouse (not a phone's finger). Without a Pencil there's no switch: the
+   mouse reads and selects, and Write (the reader's bar; in full screen, its toolbar) gives it the pens and erasers. */
+const canDraw = () => pencilDevice() || !matchMedia('(pointer: coarse)').matches;
+const drawWith = () => pencilDevice() ? 'the Pencil' : 'the mouse';
 const PENCIL_MODES = [
   { m: 'read', label: 'Read', title: 'Read: the Pencil scrolls and selects, like a finger', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z"/><path d="M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/></svg>' },
   { m: 'hl', label: 'Highlight', title: 'Highlight: strokes highlight or underline the text', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l-5 5v4h4l5-5"/><path d="M9 11l6-6 4 4-6 6z"/><path d="M13 20h8"/></svg>' },
@@ -10661,8 +10676,9 @@ async function setPencilMode(m) {
 }
 function toggleInk(on) { return setPencilMode(on === false || (on !== true && Ink.on) ? 'read' : 'write'); }
 function syncPencilUI() {
+  const body = document.getElementById('readerBody');
   Ink.on = Pencil.mode === 'write';
-  document.getElementById('readerBody').classList.toggle('inking', Ink.on);
+  body.classList.toggle('inking', Ink.on); body.classList.toggle('by-mouse', Ink.on && !pencilDevice());
   renderInkBar();
 }
 function endInk() {   // leaving the paper: save what was drawn, nothing left to undo (the mode is kept for the next paper)
@@ -10673,6 +10689,7 @@ function endInk() {   // leaving the paper: save what was drawn, nothing left to
   if (bar._slide) { cancelAnimationFrame(bar._slide.raf); bar._slide.running = false; }
   bar.style.height = bar.style.minHeight = bar.style.overflow = bar.style.paddingTop = bar.style.paddingBottom = ''; bar.style.removeProperty('--slide-o');
   bar.classList.remove('open');
+  if (!pencilDevice()) { Pencil.mode = 'read'; Ink.on = false; document.getElementById('readerBody').classList.remove('inking', 'by-mouse'); drawBtnPaint(); }   // (a mouse reads the next paper)
 }
 const ICON_ERASER = '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M8 20h12M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8.5l-3-3a1 1 0 0 1 0-1.5z"/><path d="M9 11l5 5"/></svg>';
 const ICON_ERASE_PART = '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M3 7c3-3 5 3 8 0s5-3 8 0"/><circle cx="12" cy="15" r="4.5" stroke-dasharray="2.2 2.2"/><path d="M5 21h14"/></svg>';
@@ -10694,7 +10711,8 @@ function setInkTool(tool, color, size) {
 const ICON_PANEL = '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M14.5 4v16M17 8.5h1.5M17 11.5h1.5"/></svg>';
 const ICON_MIN = '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
 function pencilSwitchHTML() {
-  if (!pencilDevice() || !isOwner()) return '';
+  if (!isOwner()) return '';
+  if (!pencilDevice()) return canDraw() && document.getElementById('reader').classList.contains('zen') ? `<button class="sel-icon draw${Ink.on ? ' on' : ''}" onclick="toggleInk()" title="${DRAW_TIP}" aria-label="Write on the page" aria-pressed="${Ink.on}">${PENCIL_MODES[2].svg.replace('<svg ', '<svg style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round" ')}</button>` : '';
   return `<span class="pencil-mode" data-mode="${Pencil.mode}" role="group" aria-label="What the Apple Pencil does">${PENCIL_MODES.map(o =>
     `<button data-pm="${o.m}" aria-pressed="${Pencil.mode === o.m}" onclick="setPencilMode('${o.m}')" title="${o.title}" aria-label="${o.label}">${o.svg}</button>`).join('')}</span>`;
 }
@@ -10738,11 +10756,20 @@ function morphInto(el, html, own) {
   patch(el, next);
   return true;
 }
+/* Write, in the reader's bar, where the mouse does the writing */
+const DRAW_TIP = 'Write and draw on the page with the mouse, or erase (w)';
+function drawBtnPaint() {
+  const b = document.getElementById('readerDrawBtn');
+  b.hidden = !isOwner() || pencilDevice() || !canDraw() || !_reader.doc;
+  b.setAttribute('aria-pressed', Ink.on ? 'true' : 'false');
+}
 /* The strip above the paper: the Pencil's tools (Highlight/Write), or in full screen the one toolbar there is:
    the Pencil switch, its tools, and on the right Notes (when the panel is closed) and the way out */
 function renderInkBar() {
   const bar = document.getElementById('inkBar'), reader = document.getElementById('reader'), zen = reader.classList.contains('zen');
-  const want = reader.classList.contains('open') && _reader.doc && (zen ? !reader.classList.contains('chrome-hidden') : pencilDevice() && isOwner());
+  const want = reader.classList.contains('open') && _reader.doc && (zen ? !reader.classList.contains('chrome-hidden') : isOwner() && (pencilDevice() || Ink.on));
+  document.getElementById('readerBody').dataset.tool = Ink.tool;   // (the mouse's cursor)
+  drawBtnPaint();
   if (!want) {
     if (barShown(bar)) slideBar(bar, false, () => bar.classList.remove('open'));
     return;
@@ -10967,6 +10994,7 @@ function caretAt(x, y) {
   function eraseCursor(e) {
     let c = document.getElementById('eraseCursor');
     if (!e) { if (c) c.remove(); return; }
+    if (e.pointerType === 'mouse') return;   // (its own cursor is that circle)
     if (!c) { c = document.createElement('div'); c.id = 'eraseCursor'; c.className = 'erase-cursor'; document.body.appendChild(c); }
     const d = ERASE_R * 2; Object.assign(c.style, { width: d + 'px', height: d + 'px', left: e.clientX - ERASE_R + 'px', top: e.clientY - ERASE_R + 'px' });
   }
@@ -11344,7 +11372,7 @@ function renderNotesPane() {
   const showFilters = total >= 6 || filtering;
   const place = notesPlace();
   const kept = keepLiveEditor(() => { panel.innerHTML = head + `<div class="rp-scroll">
-    <div class="rp-toolbar">${_rnEditing === 'new' || (_hw && _hw.id === 'new') ? '<span class="rp-count-l">New note</span>' : `${pencilDevice() ? `<button class="rp-add" onclick="startNewNote()" title="Type a note">${ICON_PLUS}Type</button><button class="rp-add" onclick="startHandwritten()" title="Write or draw a note with the Pencil">${ICON_WRITE}Write</button>` : `<button class="rp-add" onclick="startNewNote()">${ICON_PLUS}Add note</button>`}${_reader.paper && _reader.paper.uploaded && !(n.entries || []).some(e => REVIEW_MARK.test(e.text)) ? '<button class="rp-text-btn" onclick="startReview()" title="A note laid out as a review">Start review</button>' : ''}`}<span class="grow"></span>
+    <div class="rp-toolbar">${_rnEditing === 'new' || (_hw && _hw.id === 'new') ? '<span class="rp-count-l">New note</span>' : `${canDraw() ? `<button class="rp-add" onclick="startNewNote()" title="Type a note">${ICON_PLUS}Type</button><button class="rp-add" onclick="startHandwritten()" title="Write or draw a note with ${drawWith()}">${ICON_WRITE}Write</button>` : `<button class="rp-add" onclick="startNewNote()">${ICON_PLUS}Add note</button>`}${_reader.paper && _reader.paper.uploaded && !(n.entries || []).some(e => REVIEW_MARK.test(e.text)) ? '<button class="rp-text-btn" onclick="startReview()" title="A note laid out as a review">Start review</button>' : ''}`}<span class="grow"></span>
       ${total >= 3 ? `<div class="rp-seg" role="group" aria-label="Order"><button class="${_rnSort === 'page' ? 'on' : ''}" onclick="setRnSort('page')" title="Notes first, then in page order">Page</button><button class="${_rnSort === 'recent' ? 'on' : ''}" onclick="setRnSort('recent')" title="Newest first">Recent</button></div>` : ''}</div>
     ${showFilters ? `<div class="rp-filters">${HL_COLORS.filter(c => used.has(c) || f.colors.has(c)).map(c => `<button class="sel-dot ${f.colors.has(c) ? 'on' : ''}" style="--hc:var(--hl-${c})" title="${escAttr(hlLabel(c))}" aria-pressed="${f.colors.has(c)}" onclick="toggleRnColor('${c}')"></button>`).join('')}${hasComments || f.comments ? chip(f.comments, 'Comments', "_rnFilter.comments=!_rnFilter.comments;renderReaderPanel()") : ''}${hasNotes || f.notes ? chip(f.notes, 'Notes', "_rnFilter.notes=!_rnFilter.notes;renderReaderPanel()") : ''}<input class="rp-search" id="rpSearch" placeholder="Search" value="${esc(f.q)}" oninput="_rnFilter.q=this.value;keepLiveEditor(() => renderRnList())"></div>` : ''}
     ${_rnEditing === 'new' ? noteEditorHTML() : _hw && _hw.id === 'new' ? hwEditorHTML() : ''}
@@ -11404,12 +11432,12 @@ function renderRnList(shown, total, anyFilter) {
   const list = document.getElementById('rpList');
   if (!list) return;
   if (!shown) { const n = _rn || emptyPaperNotes(''); const items = rnItems(n); shown = rnFilterItems(items); total = items.length; }
-  if (!total) { list.innerHTML = _rnEditing === 'new' || (_hw && _hw.id === 'new') ? '' : (_reader.doc ? '<div class="rp-empty">Select text in the paper to highlight, comment on or cite it. Notes take Markdown and $math$.</div>' : '<div class="rp-empty">Add a PDF to highlight and cite passages, or write a note with <strong>Add note</strong>.</div>'); return; }
+  if (!total) { list.innerHTML = _rnEditing === 'new' || (_hw && _hw.id === 'new') ? '' : (_reader.doc ? '<div class="rp-empty">Select text in the paper to highlight, comment on or cite it. Notes take Markdown and $math$.</div>' : '<div class="rp-empty">Add a PDF to highlight and cite passages, or write a note with <strong>' + (canDraw() ? 'Type' : 'Add note') + '</strong>.</div>'); return; }
   if (!shown.length) { list.innerHTML = '<div class="rp-empty">Nothing matches this filter.</div>'; return; }
   const acts = (it) => {
-    const canDraw = pencilDevice() || !matchMedia('(pointer: coarse)').matches;   // (a finger doesn't write: no editing a written note on a phone)
-    const edit = it.type === 'note' && it.e.hand && !canDraw ? '' : `<button class="rp-icon-btn sm" onclick="${it.type === 'note' ? `editNote('${it.id}')` : `editAnnoComment('${it.id}')`}" title="${it.type === 'note' ? 'Edit note' : (it.a.note || '').trim() ? 'Edit comment' : 'Add a comment'}" aria-label="Edit">${ICON_EDIT}</button>`
-      + (it.type !== 'note' && (pencilDevice() || (hasHand(it.a) && canDraw)) ? `<button class="rp-icon-btn sm" onclick="writeAnnoComment('${it.id}')" title="${hasHand(it.a) ? 'Edit the writing' : 'Write a comment with the Pencil'}" aria-label="${hasHand(it.a) ? 'Edit the writing' : 'Write a comment'}">${ICON_WRITE}</button>` : '');
+    const edit = it.type === 'note' && it.e.hand && !canDraw() ? ''   // (a finger doesn't write: no editing a written note on a phone)
+       : `<button class="rp-icon-btn sm" onclick="${it.type === 'note' ? `editNote('${it.id}')` : `editAnnoComment('${it.id}')`}" title="${it.type === 'note' ? 'Edit note' : (it.a.note || '').trim() ? 'Edit comment' : 'Add a comment'}" aria-label="Edit">${ICON_EDIT}</button>`
+      + (it.type !== 'note' && canDraw() ? `<button class="rp-icon-btn sm" onclick="writeAnnoComment('${it.id}')" title="${hasHand(it.a) ? 'Edit the writing' : 'Write a comment with ' + drawWith()}" aria-label="${hasHand(it.a) ? 'Edit the writing' : 'Write a comment'}">${ICON_WRITE}</button>` : '');
     const cite = it.type === 'note' ? '' : `<button class="rp-icon-btn sm" onclick="citeAnno('${it.id}')" title="Cite in a note" aria-label="Cite in a note">${ICON_QUOTE}</button>`;
     const del = `<button class="rp-icon-btn sm" onclick="${it.type === 'note' ? `deleteGeneralNote('${it.id}')` : `deleteAnno('${it.id}')`}" title="Delete" aria-label="Delete">${ICON_TRASH}</button>`;
     return `<span class="rp-item-acts">${edit}${cite}${del}</span>`;
@@ -11597,7 +11625,7 @@ function hwEditorHTML() {   // (in a highlight's card it saves as you go: no Sav
   return `<div class="hw-editor"${card ? '' : ' onkeydown="hwKey(event)"'}>
     <div class="hw-tools" role="toolbar" aria-label="Pens">${hwToolsHTML()}</div>
     <div class="hw-pad" style="aspect-ratio:1 / ${_hw.h}" aria-label="Writing area">${hwSvgHTML(_hw)}</div>
-    ${card ? '' : `<div class="rp-editor-foot"><span class="rp-hint">${pencilDevice() ? 'Write with the Pencil' : 'Draw with the mouse'} · ${MOD_KEY}↵ save · Esc cancel</span><span class="grow"></span><button class="ui-btn ui-btn-secondary ui-btn-sm" onclick="cancelHandwritten()">Cancel</button><button class="ui-btn ui-btn-primary ui-btn-sm" onclick="saveHandwritten()">Save</button></div>`}</div>`;
+    ${card ? '' : `<div class="rp-editor-foot"><span class="rp-hint">${MOD_KEY}↵ save · Esc cancel</span><span class="grow"></span><button class="ui-btn ui-btn-secondary ui-btn-sm" onclick="cancelHandwritten()">Cancel</button><button class="ui-btn ui-btn-primary ui-btn-sm" onclick="saveHandwritten()">Save</button></div>`}</div>`;
 }
 function hwRedraw() {
   const root = hwRoot(), pad = root && root.querySelector('.hw-pad'), tools = root && root.querySelector('.hw-tools');
@@ -11825,10 +11853,18 @@ function chatForgetRemote() { try { localStorage.removeItem('claude_bridge_url')
 const Chat = {
   status: (() => { if (chatElsewhere()) return 'elsewhere'; try { return localStorage.getItem('claude_bridge_token') ? 'unknown' : 'setup'; } catch (e) { return 'setup'; } })(),
   token: (() => { try { return localStorage.getItem('claude_bridge_token') || ''; } catch (e) { return ''; } })(),
-  pid: null, messages: [], fresh: true, model: 'opus', running: false, streaming: '', tool: '', error: '',
+  pid: null, conv: '', messages: [], fresh: true, model: 'opus', running: false,   // conv: the conversation on show (bridge v10)
+  streaming: '', tool: '', error: '',
   draft: { quotes: [], images: [], mentions: [] }, draftText: '', draftFor: null, pairCode: '', loadedFor: null,
   side: [], sideOpen: new Set(), sideRun: null, sideDrafts: {},   // side chats (SIDE CHAT): threads, the unfolded ones, the one Haiku is answering, unsent words
 };
+/* The answers being written that this page is reading, by conversation: an answer belongs to its conversation, so New
+   chat, History or another paper leave it writing there, and coming back finds it still writing. sent: resolved once
+   the Mac has the question (or couldn't be reached). */
+const _chatTurns = new Map();   // conv -> { pid, conv, user, reply, tool, accepted, sent }
+const CHATS_APART = 10;   // the bridge version that keeps conversations apart
+const chatsApart = () => (Chat.bridgeVersion || 0) >= CHATS_APART;
+const newConvId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 /* Notes or Chat: remembered on this device, so coming back to the reader (after iOS reloads the app, too) finds
    the tab you left it on */
 const PANEL_TAB_KEY = 'scholar_panel_tab';
@@ -11922,12 +11958,17 @@ async function chatLoad() {
     if (!_reader.paper || _reader.paper.id !== pid) return;
     chatDraft();   // a draft belongs to its paper
     if (Chat.pid !== pid) { Chat.sideOpen = new Set(); Chat.sideDrafts = {}; }   // (the same paper reloaded keeps what was unfolded)
-    Object.assign(Chat, { pid, messages: j.messages || [], fresh: j.fresh !== false, model: j.model || 'opus', running: !!j.running, streaming: '', tool: '', error: '', loadedFor: pid,
+    // a new chat has no id on the Mac until its first message: it keeps the one made up here
+    const going = [..._chatTurns.values()].find(t => t.pid === pid && !t.accepted);
+    const conv = j.conv || (going && going.conv) || (Chat.pid === pid && Chat.conv) || newConvId();
+    const turn = _chatTurns.get(conv), messages = j.messages || [];
+    if (turn && !turn.accepted) messages.push(turn.user);
+    Object.assign(Chat, { pid, conv, messages, fresh: j.fresh !== false, model: j.model || 'opus', running: !!j.running || !!turn, streaming: turn ? turn.reply : '', tool: turn ? turn.tool : '', error: '', loadedFor: pid,
       side: j.side || [], sideRun: j.side_running ? { id: j.side_running, streaming: '' } : null });
     if (j.side_running) Chat.sideOpen.add(j.side_running);
     chatEngineFrom(j);
     // an answer still being written from before a reload: check back until it's saved
-    if (j.running) setTimeout(() => { if (Chat.pid === pid && Chat.running && !Chat.streaming) { Chat.loadedFor = null; chatOpen(); } }, 2000);
+    if (j.running && !turn) setTimeout(() => { if (Chat.pid === pid && Chat.conv === conv && Chat.running && !_chatTurns.has(conv)) { Chat.loadedFor = null; chatOpen(); } }, 2000);
     if (j.side_running) setTimeout(() => { if (Chat.pid === pid && Chat.sideRun && !Chat.sideRun.streaming) { Chat.loadedFor = null; chatOpen(); } }, 3000);   // (a side chat's too)
   } catch (e) { Chat.status = 'offline'; }
 }
@@ -12030,16 +12071,41 @@ async function chatEngine(e) {
 function chatEffortTip() { return `Effort: ${(CHAT_EFFORTS.find(x => x[0] === Chat.effort) || CHAT_EFFORTS[0])[1]} (how hard Claude thinks before answering)`; }
 function chatModel(m) { Chat.model = m; }   // used from the next message; kept with this paper's chat
 function chatEffort(e) { Chat.effort = e; try { e ? localStorage.setItem('chat_effort', e) : localStorage.removeItem('chat_effort'); } catch (x) {} }
+/* Leaving a conversation (New chat, History): one being answered goes on in its own. First its question has to have
+   reached the Mac, so it's kept with it. False: it can't be left (an older bridge), or you've gone to another paper. */
+async function chatLeave() {
+  if (Chat.running && !chatsApart()) { toast('Claude is still answering. Stop it first.'); return false; }
+  const turn = _chatTurns.get(Chat.conv), pid = _reader.paper.id;
+  if (turn && !turn.accepted) {
+    const b = document.getElementById('chatNewBtn'); if (b) b.disabled = true;
+    await turn.sent;
+    if (b) b.disabled = false;
+  }
+  return !!_reader.paper && _reader.paper.id === pid;
+}
 async function chatNew() {
-  if (Chat.running) return;
   if (Chat.messages.length) {
+    if (!await chatLeave()) return;
     try { await bridgeFetch('/chat/new', { method: 'POST', body: JSON.stringify({ paper: _reader.paper.id }) }); } catch (e) {}
-    Chat.loadedFor = null; await chatOpen(true);   // reloads the list too: the chat you left is now in History
+    Chat.conv = ''; Chat.loadedFor = null; await chatOpen(true);   // reloads the list too: the chat you left is now in History
     return;
   }
   const i = document.getElementById('chatInput'); if (i) i.focus();
 }
 /* Earlier chats about this paper: pick one to continue it (Claude remembers it); the current one is kept */
+function chatHistMeta(c) {
+  const day = c.updated ? new Date(c.updated * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+  return c.running ? 'Claude is answering\u2026' : `${day} \u00b7 ${c.count} message${c.count === 1 ? '' : 's'}`;
+}
+/* The list again, as the Mac has it now (an open menu's lines too) */
+async function chatHistRefresh(pid) {
+  try {
+    const r = await bridgeFetch('/chats?paper=' + encodeURIComponent(pid));
+    if (!r.ok || Chat.pid !== pid) return;
+    Chat.history = (await r.json()).chats || [];
+  } catch (e) { return; }
+  Chat.history.forEach(c => { const m = c.conv && document.querySelector(`#chatHist [data-conv="${CSS.escape(c.conv)}"] .m`); if (m) m.textContent = chatHistMeta(c); });
+}
 function closeChatHist() {
   const el = document.getElementById('chatHist'), btn = document.getElementById('chatHistBtn');
   if (el) el.remove();
@@ -12049,12 +12115,11 @@ function toggleChatHistory(e) {
   e && e.stopPropagation();
   if (document.getElementById('chatHist')) return closeChatHist();
   const btn = document.getElementById('chatHistBtn'); if (!btn) return;
-  const day = t => t ? new Date(t * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
   const el = document.createElement('div');
   el.id = 'chatHist'; el.className = 'chat-hist'; el.setAttribute('role', 'menu');
   el.innerHTML = (Chat.history || []).map(c => c.id === 'current'
     ? `<div class="chat-hist-item current"><span class="t">${esc(c.title)}</span><span class="m">Current \u00b7 ${c.count} messages</span></div>`
-    : `<button class="chat-hist-item" role="menuitem" onclick="chatSwitch('${c.id}')"><span class="t">${esc(c.title)}</span><span class="m">${day(c.updated)} \u00b7 ${c.count} messages</span></button>`).join('');
+    : `<button class="chat-hist-item" role="menuitem" data-conv="${escAttr(c.conv || '')}" onclick="chatSwitch('${c.id}')"><span class="t">${esc(c.title)}</span><span class="m">${chatHistMeta(c)}</span></button>`).join('');
   document.getElementById('chatPane').appendChild(el);
   const b = btn.getBoundingClientRect(), p = document.getElementById('chatPane').getBoundingClientRect();
   el.style.top = (b.bottom - p.top + 4) + 'px';
@@ -12064,13 +12129,13 @@ function toggleChatHistory(e) {
   if (first && (byKey || !document.documentElement.classList.contains('no-hover'))) first.focus({ preventScroll: true });
 }
 async function chatSwitch(id) {
-  if (Chat.running) return;
   closeChatHist();
+  if (!await chatLeave()) return;
   try {
     const r = await bridgeFetch('/chat/switch', { method: 'POST', body: JSON.stringify({ paper: _reader.paper.id, id }) });
     if (!r.ok) throw new Error();
   } catch (e) { toastError('Couldn\u2019t open that chat'); return; }
-  Chat.loadedFor = null; chatOpen(true);
+  Chat.conv = ''; Chat.loadedFor = null; chatOpen(true);
 }
 
 /* "Ask the 10 questions": one message that has Claude ask and answer all ten, each under its own heading. The chat
@@ -12281,7 +12346,7 @@ function updateChatSend() {
   b.classList.toggle('stop', Chat.running);
 }
 function chatSendOrStop() { if (Chat.running) chatStop(); else chatSend(); }
-async function chatStop() { try { await bridgeFetch('/chat/stop', { method: 'POST', body: JSON.stringify({ paper: Chat.pid }) }); } catch (e) {} }
+async function chatStop() { try { await bridgeFetch('/chat/stop', { method: 'POST', body: JSON.stringify({ paper: Chat.pid, conv: Chat.conv }) }); } catch (e) {} }
 
 /* The message being written (its text, and the passages, figures and papers it asks about) belongs to one paper.
    Whatever adds to it takes it through here, so a passage asked about before this paper's chat has loaded isn't
@@ -12817,7 +12882,8 @@ async function blobToBase64(blob) {
 
 /* ---- one turn ---- */
 async function chatSend(text, auto, shown) {   // shown: what the chat shows you asked, when it isn't the text itself
-  if (Chat.running || Chat.status !== 'ready' || !_reader.paper) return;
+  const conv = (auto && auto.conv) || Chat.conv || (Chat.conv = newConvId()), bg = conv !== Chat.conv;   // bg: going on with a conversation you've left (it asked for a paper)
+  if ((bg ? _chatTurns.has(conv) : Chat.running) || Chat.status !== 'ready' || !_reader.paper) return;
   const input = document.getElementById('chatInput');
   text = String(text != null ? text : (input ? input.value : '')).trim();
   const d = auto ? { quotes: [], images: [], mentions: auto.papers } : Chat.draft;
@@ -12827,10 +12893,17 @@ async function chatSend(text, auto, shown) {   // shown: what the chat shows you
   const images = d.images.map(im => im.url), mentions = d.mentions.slice();
   if (!auto) { Chat.draft = { quotes: [], images: [], mentions: [] }; Chat.draftText = ''; }
   if (!auto && input && text === input.value.trim()) { input.value = ''; chatGrow(input); }
-  Object.assign(Chat, { running: true, streaming: '', tool: '', error: '' });
-  Chat.messages.push(user);
-  renderChatAttach(); renderChatMessages('bottom'); updateChatSend();
+  const turn = { pid, conv, user, reply: '', tool: '', accepted: false }, model = (auto && auto.model) || Chat.model;
+  turn.sent = new Promise(res => { turn.settle = () => { turn.accepted = true; res(); }; });
+  _chatTurns.set(conv, turn);
+  const here = () => Chat.pid === pid && Chat.conv === conv;   // is it the one on show?
+  if (!bg) {
+    Object.assign(Chat, { running: true, streaming: '', tool: '', error: '' });
+    Chat.messages.push(user);
+    renderChatAttach(); renderChatMessages('bottom'); updateChatSend();
+  }
 
+  const fresh = !bg && Chat.fresh;
   let message = '';
   user.quotes.forEach(q => { message += q.page ? `About this passage: [[p.${q.page} "${q.text}"]]\n` : `About this part of your answer: “${q.text}”\n`; });
   if (images.length) message += `(I attached ${images.length === 1 ? 'a crop of the page' : images.length + ' crops of the page'}.)\n`;
@@ -12839,16 +12912,17 @@ async function chatSend(text, auto, shown) {   // shown: what the chat shows you
     notesContext(_rn) ? 'My highlights, comments and notes on this paper:\n' + notesContext(_rn) : (Vault.key ? 'I have no notes on this paper yet.' : ''),
     Vault.key && 'My highlight colours and what each means to me: ' + HL_COLORS.map(c => `${c} = ${hlLabel(c)}`).join(', ') + '.'].filter(Boolean).join('\n\n');
   if (mentions.length) context += (context ? '\n\n' : '') + (await Promise.all(mentions.map(mentionContext))).join('\n\n');
-  const body = { paper: pid, message, display: user.text, auto: user.auto, model: Chat.model, effort: Chat.effort || undefined, context, profile: chatProfile(), quotes: user.quotes, mentions: user.mentions, images };
-  if (Chat.fresh) {
+  const body = { paper: pid, conv, message, display: user.text, auto: user.auto, model, effort: Chat.effort || undefined, context, profile: chatProfile(), quotes: user.quotes, mentions: user.mentions, images };
+  if (fresh) {
     try { if (_reader.doc) body.paperText = await pdfText(_reader.doc, 'r:' + pid + ':' + (_reader.doc.fingerprints || [''])[0]); } catch (e) {}
     if (!body.paperText) body.paperText = [p.title, p.authors, p.abstract].filter(Boolean).join('\n');
     if (_reader.local) { try { const blob = await localPdfGet(pid); if (blob) body.pdfBase64 = await blobToBase64(blob); } catch (e) {} }
     else body.pdfUrl = pdfSourceOf(p);
   }
-  let reply = '', replyTs = null;
+  let reply = '', replyTs = null, failed = '';
   try {
     const res = await bridgeFetch('/chat/send', { method: 'POST', body: JSON.stringify(body) });
+    turn.settle();
     if (res.status === 401) { saveBridgeToken(''); Chat.status = 'unpaired'; throw new Error('This page needs to be connected to Claude Code again.'); }
     if (res.status === 409) throw new Error('Claude is still answering the previous message.');
     if (!res.ok) throw new Error('Claude Code returned an error (' + res.status + ').');
@@ -12862,25 +12936,37 @@ async function chatSend(text, auto, shown) {   // shown: what the chat shows you
         const line = buf.slice(0, nl); buf = buf.slice(nl + 1);
         if (!line.trim()) continue;
         const e = JSON.parse(line);
-        if (e.t === 'text') { reply += e.v; if (Chat.pid === pid) { Chat.streaming = reply; Chat.tool = ''; scheduleLive(); } }
-        else if (e.t === 'tool') { if (Chat.pid === pid) { Chat.tool = e.v; scheduleLive(); } }
+        if (e.t === 'text') { reply += e.v; turn.reply = reply; turn.tool = ''; if (here()) { Chat.streaming = reply; Chat.tool = ''; scheduleLive(); } }
+        else if (e.t === 'tool') { turn.tool = e.v; if (here()) { Chat.tool = e.v; scheduleLive(); } }
         else if (e.t === 'done') { chatEngineFrom({ engine: e.engine, api: Chat.api || e.engine === 'api' }); if (e.uts) user.ts = e.uts; replyTs = e.ts || null; /* the Mac's own times: side chats are tied to them */ if (e.error && !reply) throw new Error(/stopped|terminated|SIGTERM/i.test(e.error) ? 'Stopped.' : (e.engine === 'api' ? 'Claude API: ' : 'Claude Code: ') + e.error.slice(-200)); }
       }
     }
-    Chat.fresh = false;
+    if (here()) Chat.fresh = false;
   } catch (e) {
-    if (Chat.pid === pid) Chat.error = e.message === 'Failed to fetch' ? "Lost the connection to Claude Code on this laptop." : e.message;
+    failed = e.message === 'Failed to fetch' ? "Lost the connection to Claude Code on this laptop." : e.message;
   }
-  if (Chat.pid !== pid) return;   // you moved to another paper meanwhile: its chat reloads from the bridge
-  Chat.running = false; Chat.tool = '';
-  if (reply) Chat.messages.push({ role: 'assistant', text: reply, ts: replyTs || Date.now() / 1000 });
-  Chat.streaming = '';
-  if (Chat.status !== 'ready') return renderChatPanel(true);
-  renderChatMessages(); updateChatSend();
-  if (chatBlocks(reply).some(b => b.ok)) chatApplyAll(Chat.messages.length - 1);   // what Claude added goes in at once (it adds only when you ask: see the bridge's prompt)
+  turn.settle(); _chatTurns.delete(conv);
+  let answer = reply ? { role: 'assistant', text: reply, ts: replyTs || Date.now() / 1000 } : null;
+  const adds = answer && chatBlocks(reply).some(b => b.ok);
+  if (here()) {
+    Chat.running = false; Chat.tool = ''; Chat.streaming = ''; Chat.error = failed;
+    const had = answer && Chat.messages.find(m => m.role === 'assistant' && m.ts === answer.ts);   // (come back to just as it was saved)
+    if (had) answer = had; else if (answer) Chat.messages.push(answer);
+    if (Chat.status !== 'ready') return renderChatPanel(true);
+    renderChatMessages(); updateChatSend();
+  } else if (!_reader.paper || _reader.paper.id !== pid || Chat.pid !== pid) return;   // you moved to another paper meanwhile: its chat reloads from the bridge
+  else chatDoneElsewhere(pid, conv, failed, !!answer && !adds);
+  if (adds) chatApplyAll(answer);   // what Claude added goes in at once (it adds only when you ask: see the bridge's prompt)
   // Claude identified papers you described: send their text and your notes on them, and let it continue
   const wanted = [...new Set([...(reply || '').matchAll(/```paper\s+([\w.-]+)\s*```/g)].map(x => x[1]))].map(findPaper).filter(Boolean);
-  if (wanted.length && !auto) chatSend('Here is what you asked for (in <other-paper>). Please continue with my question.', { papers: wanted.map(q => ({ id: q.id, title: q.title })) });
+  if (wanted.length && !auto) chatSend('Here is what you asked for (in <other-paper>). Please continue with my question.', { papers: wanted.map(q => ({ id: q.id, title: q.title })), conv, model });
+}
+/* An answer finished (or failed) in a conversation you've left: History says so, and it's one tap away */
+async function chatDoneElsewhere(pid, conv, failed, tell) {
+  await chatHistRefresh(pid);
+  const c = (Chat.history || []).find(x => x.conv === conv && x.id !== 'current');
+  if (failed && failed !== 'Stopped.') toastError('In an earlier chat: ' + esc(failed));
+  else if (c && tell && Chat.pid === pid) toast(`Claude finished \u201c${esc(shortQuote(c.title, 48))}\u201d`, () => chatSwitch(c.id), { actionLabel: 'Open', duration: 8000 });
 }
 
 /* ---- notes, highlights and comments Claude adds ----
@@ -12889,7 +12975,8 @@ async function chatSend(text, auto, shown) {   // shown: what the chat shows you
    highlight: noteBy) and shown with a sparkle in the notes list. Each card in the chat says whether it's in your
    notes; Add puts one back after an Undo or a delete. */
 const _chatApplied = new Set(), _chatMissed = new Set();   // (missed: its words aren't on that page)
-function blockKey(mi, bi) { const m = Chat.messages[mi] || {}; return Chat.pid + ':' + (m.ts || mi) + ':' + bi; }
+const chatMsg = mi => (typeof mi === 'object' ? mi : Chat.messages[mi]) || {};   // a message, or its place in the chat on show
+function blockKey(mi, bi) { const m = chatMsg(mi); return Chat.pid + ':' + (m.ts || mi) + ':' + bi; }
 const quoteKey = s => String(s || '').normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();   // (as findQuoteRange matches)
 function annosOnWords(page, quote) { const k = quoteKey(quote); return (_rn.annos || []).filter(a => a.page === page && a.kind !== 'ref' && quoteKey(a.quote) === k); }
 function blockInNotes(b, quote) {   // already there: the note, the highlight, or the comment's words on these words
@@ -12898,12 +12985,12 @@ function blockInNotes(b, quote) {   // already there: the note, the highlight, o
 }
 function chatBlockDone(mi, bi) {
   if (_chatApplied.has(blockKey(mi, bi))) return true;
-  const b = chatBlocks((Chat.messages[mi] || {}).text || '')[bi];
+  const b = chatBlocks(chatMsg(mi).text || '')[bi];
   return !!(b && b.ok && _rn) && blockInNotes(b);
 }
 /* One block into the notes (not saved yet): what was added, 'missed' (the words aren't on that page), or null */
 async function chatAddBlock(mi, bi) {
-  const b = chatBlocks((Chat.messages[mi] || {}).text || '')[bi];
+  const b = chatBlocks(chatMsg(mi).text || '')[bi];
   if (!b || !b.ok || chatBlockDone(mi, bi)) return null;
   const now = new Date().toISOString();
   let added;
@@ -12948,7 +13035,7 @@ async function chatApplyBlocks(mi, bis, byClaude) {
   else if (lost) toast(lost[0].toUpperCase() + lost.slice(1));
 }
 function chatApplyBlock(mi, bi) { return chatApplyBlocks(mi, [bi]); }
-function chatApplyAll(mi) { return chatApplyBlocks(mi, chatBlocks((Chat.messages[mi] || {}).text || '').map((b, i) => i), true); }
+function chatApplyAll(mi) { return chatApplyBlocks(mi, chatBlocks(chatMsg(mi).text || '').map((b, i) => i), true); }
 async function chatUndoAdds(adds) {
   const now = new Date().toISOString();
   adds.forEach(a => {
@@ -13944,7 +14031,7 @@ function renderPaperDetail(p) {
   let main = '';
   if (hasText(p.summary)) main += `<section class="pd-section"><h2>Summary</h2><div class="pd-prose" data-paper-text="summary">${esc(p.summary)}</div></section>`;
   if (hasText(p.abstract)) main += `<section class="pd-section"><h2>Abstract</h2><div class="pd-prose" data-paper-text="abstract">${esc(p.abstract)}</div></section>`;
-  if (hasNotes || (ix && ix.h + ix.c)) main += `<section class="pd-section pd-notes"><h2>Your notes ${pencilDevice() ? `<button class="pd-edit" onclick="openReader('${ka}', 'new')">+ Type</button><button class="pd-edit" onclick="openReader('${ka}', 'write')" title="Write or draw a note with the Pencil">+ Write</button>` : `<button class="pd-edit" onclick="openReader('${ka}', 'new')">+ Add note</button>`}</h2>${hasNotes ? vn.entries.map(e => `<div class="pd-note"><div class="pd-note-top"><span>${esc(noteDate(e))}</span><button class="rp-icon-btn sm" onclick="openReader('${ka}', '${e.id}')" title="Edit note" aria-label="Edit note">${ICON_EDIT}</button></div>${e.hand ? hwViewHTML(e) : `<div class="pd-prose md" data-pdnote="${e.id}"></div>`}</div>`).join('') : ''}${ix && ix.h + ix.c ? `<div class="pd-notes-meta">${[ix.h && `${ix.h} highlight${ix.h === 1 ? '' : 's'}`, ix.c && `${ix.c} comment${ix.c === 1 ? '' : 's'}`].filter(Boolean).join(', ')} · <button onclick="openReader('${ka}', 'panel')">Open in the reader</button></div>` : ''}</section>`;
+  if (hasNotes || (ix && ix.h + ix.c)) main += `<section class="pd-section pd-notes"><h2>Your notes ${canDraw() ? `<button class="pd-edit" onclick="openReader('${ka}', 'new')">+ Type</button><button class="pd-edit" onclick="openReader('${ka}', 'write')" title="Write or draw a note with ${drawWith()}">+ Write</button>` : `<button class="pd-edit" onclick="openReader('${ka}', 'new')">+ Add note</button>`}</h2>${hasNotes ? vn.entries.map(e => `<div class="pd-note"><div class="pd-note-top"><span>${esc(noteDate(e))}</span><button class="rp-icon-btn sm" onclick="openReader('${ka}', '${e.id}')" title="Edit note" aria-label="Edit note">${ICON_EDIT}</button></div>${e.hand ? hwViewHTML(e) : `<div class="pd-prose md" data-pdnote="${e.id}"></div>`}</div>`).join('') : ''}${ix && ix.h + ix.c ? `<div class="pd-notes-meta">${[ix.h && `${ix.h} highlight${ix.h === 1 ? '' : 's'}`, ix.c && `${ix.c} comment${ix.c === 1 ? '' : 's'}`].filter(Boolean).join(', ')} · <button onclick="openReader('${ka}', 'panel')">Open in the reader</button></div>` : ''}</section>`;
   if (!main) main = `<p class="pd-empty">No summary or abstract yet. Open the paper to read it at the source.</p>`;
 
   // Side panel: facts + editable topics
