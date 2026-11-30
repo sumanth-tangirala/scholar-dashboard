@@ -12045,7 +12045,28 @@ async function chatSwitch(id) {
   Chat.loadedFor = null; chatOpen(true);
 }
 
+/* "Ask the 10 questions": one message that has Claude ask and answer all ten, each under its own heading. The chat
+   shows only the chip's words (the answer's headings are the questions). */
+const TEN_QUESTIONS = [
+  'What problem does this paper solve? (The answer to this question should not include the solution - just the problem. Why should I care about this paper?)',
+  'Who is the target audience? What sub-community will be interested in this work?',
+  'What are the core technical and conceptual contributions?',
+  'What are the technical justifications for taking this approach?',
+  'What can we now do that wasn’t possible before? What are the benefits of this method?',
+  'What are some previous methods and why couldn’t they do the same things?',
+  'For each contribution / benefit of the method(s), describe the experiment(s) that will showcase this benefit clearly.',
+  'Why would somebody else use this work or build on it?',
+  'What are the limitations of the work, and for each limitation, how will it be addressed?',
+  'What is the single most important point that you want a reader to take away from this?',
+].map((q, i) => `${i + 1}) ${q}`).join('\n');
+const ASK_TEN = `Ask and answer the 10 questions below about this paper: all ten, in order. Head each answer with its question as a level-3 heading, numbered and in the question’s own words, without any part in parentheses (that part tells you how to answer it), for example "### 1. What problem does this paper solve?".
+
+Answer from the paper, citing the passages you rely on, and be specific to it; keep each answer to a few sentences or a short list. The questions are worded for a paper’s authors, so answer them for the paper as it stands: in 7, the experiments it runs for each contribution or benefit, saying which have none; in 9, the limitations it admits and the ones you see, each with how the paper addresses it or how it could be addressed; in 10, the one point its authors would want taken away. Where the paper doesn’t say, say so and give your own view, marked as yours.
+
+${TEN_QUESTIONS}`;
+/* [the chip, what Claude is asked, what the chat shows you asked (if not that), the chip's tooltip] */
 const CHAT_STARTERS = [
+  ['Ask the 10 questions', ASK_TEN, 'Ask the 10 questions', TEN_QUESTIONS],
   ['Main contribution', 'What is the main contribution of this paper, and what is new compared to prior work?'],
   ['Assumptions & limits', 'What are the key assumptions and limitations? Where could they break in practice?'],
   ['Key result', 'Explain the key theorem or result: what it says, why it holds, and how it is used.'],
@@ -12061,7 +12082,7 @@ async function renderChatMessages(mode) {
   const stick = mode === 'bottom' || !box.childElementCount || chatAtBottom(box), top = box.scrollTop;
   const place = () => { box.scrollTop = stick ? box.scrollHeight : top; };
   if (!Chat.messages.length && !Chat.running) {
-    box.innerHTML = `<div class="chat-empty"><p>Ask anything about this paper. Claude sees the full text, your highlights and notes, and your research interests, and cites the passages it uses.</p><div class="chat-chips">${CHAT_STARTERS.map(([l, q]) => `<button class="rp-chip" onclick="chatSend(${escAttr(JSON.stringify(q))})">${esc(l)}</button>`).join('')}</div></div>`;
+    box.innerHTML = `<div class="chat-empty"><p>Ask anything about this paper. Claude sees the full text, your highlights and notes, and your research interests, and cites the passages it uses.</p><div class="chat-chips">${CHAT_STARTERS.map(([l, , , tip], i) => `<button class="rp-chip"${tip ? ` title="${dataAttr(tip)}"` : ''} onclick="chatSend(CHAT_STARTERS[${i}][1], null, CHAT_STARTERS[${i}][2])">${esc(l)}</button>`).join('')}</div></div>`;
     return;
   }
   const foc = sideFocus();
@@ -12767,14 +12788,14 @@ async function blobToBase64(blob) {
 }
 
 /* ---- one turn ---- */
-async function chatSend(text, auto) {
+async function chatSend(text, auto, shown) {   // shown: what the chat shows you asked, when it isn't the text itself
   if (Chat.running || Chat.status !== 'ready' || !_reader.paper) return;
   const input = document.getElementById('chatInput');
   text = String(text != null ? text : (input ? input.value : '')).trim();
   const d = auto ? { quotes: [], images: [], mentions: auto.papers } : Chat.draft;
   if (!text && !d.quotes.length && !d.images.length && !d.mentions.length) return;
   const p = _reader.paper, pid = p.id;
-  const user = { role: 'user', text: auto ? '' : text, quotes: d.quotes.slice(), images: d.images.length, mentions: d.mentions.map(m => ({ id: m.id, title: m.title })), auto: !!auto, ts: Date.now() / 1000 };
+  const user = { role: 'user', text: auto ? '' : shown || text, quotes: d.quotes.slice(), images: d.images.length, mentions: d.mentions.map(m => ({ id: m.id, title: m.title })), auto: !!auto, ts: Date.now() / 1000 };
   const images = d.images.map(im => im.url), mentions = d.mentions.slice();
   if (!auto) { Chat.draft = { quotes: [], images: [], mentions: [] }; Chat.draftText = ''; }
   if (!auto && input && text === input.value.trim()) { input.value = ''; chatGrow(input); }
