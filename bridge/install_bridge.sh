@@ -8,6 +8,8 @@ PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 PY="$(command -v python3)"
 CLAUDE_DIR="$(dirname "$(command -v claude || echo "$HOME/.local/bin/claude")")"
 mkdir -p "$HOME/Library/LaunchAgents"
+echo "Installing the PDF libraries for Chat (about 300 MB, in ~/.scholar-bridge/pdflib)…"
+"$PY" "$DIR/pdf_tools.py" --install || echo "The bridge will try again when it starts."
 cat > "$PLIST" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

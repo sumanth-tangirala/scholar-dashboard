@@ -1,7 +1,7 @@
 #!/bin/bash
 # Lets Chat run on the Claude API (billed to your API account) instead of Claude Code. Stores the key for the bridge
-# (~/.scholar-bridge/config.json, readable by you alone; the page never sees it), installs the Anthropic SDK and
-# pypdf for the bridge (~/.scholar-bridge/pylib, not into your Python), checks the key, switches Chat to the API
+# (~/.scholar-bridge/config.json, readable by you alone; the page never sees it), installs the Anthropic SDK
+# for the bridge (~/.scholar-bridge/pylib, not into your Python), checks the key, switches Chat to the API
 # and restarts the bridge. Afterwards the chat panel's Code / API menu switches between them.
 #
 #   bash bridge/api_setup.sh [workspace-id]      # asks for the key (hidden, so it stays out of your shell history)
@@ -52,7 +52,7 @@ fi
 case "$KEY" in sk-ant-*) ;; *) echo "That doesn't look like a Claude Console API key (they start with sk-ant-)."; exit 1 ;; esac
 
 echo "Installing the Anthropic SDK for the bridge…"
-if ! OUT="$("$PY" -m pip install -q --disable-pip-version-check --upgrade --target "$HOME_DIR/pylib" anthropic pypdf 2>&1)"; then
+if ! OUT="$("$PY" -m pip install -q --disable-pip-version-check --upgrade --target "$HOME_DIR/pylib" anthropic 2>&1)"; then
   echo "$OUT"; echo "Installing the SDK failed."; exit 1
 fi
 

@@ -11853,7 +11853,7 @@ function chatForgetRemote() { try { localStorage.removeItem('claude_bridge_url')
 const Chat = {
   status: (() => { if (chatElsewhere()) return 'elsewhere'; try { return localStorage.getItem('claude_bridge_token') ? 'unknown' : 'setup'; } catch (e) { return 'setup'; } })(),
   token: (() => { try { return localStorage.getItem('claude_bridge_token') || ''; } catch (e) { return ''; } })(),
-  pid: null, conv: '', messages: [], fresh: true, model: 'opus', running: false,   // conv: the conversation on show (bridge v10)
+  pid: null, conv: '', messages: [], fresh: true, pdf: true, model: 'opus', running: false,   // conv: the conversation on show (bridge v10); pdf: whether the Mac has the PDF (v11)
   streaming: '', tool: '', error: '',
   draft: { quotes: [], images: [], mentions: [] }, draftText: '', draftFor: null, pairCode: '', loadedFor: null,
   side: [], sideOpen: new Set(), sideRun: null, sideDrafts: {},   // side chats (SIDE CHAT): threads, the unfolded ones, the one Haiku is answering, unsent words
@@ -11963,7 +11963,7 @@ async function chatLoad() {
     const conv = j.conv || (going && going.conv) || (Chat.pid === pid && Chat.conv) || newConvId();
     const turn = _chatTurns.get(conv), messages = j.messages || [];
     if (turn && !turn.accepted) messages.push(turn.user);
-    Object.assign(Chat, { pid, conv, messages, fresh: j.fresh !== false, model: j.model || 'opus', running: !!j.running || !!turn, streaming: turn ? turn.reply : '', tool: turn ? turn.tool : '', error: '', loadedFor: pid,
+    Object.assign(Chat, { pid, conv, messages, fresh: j.fresh !== false, pdf: j.pdf !== false, model: j.model || 'opus', running: !!j.running || !!turn, streaming: turn ? turn.reply : '', tool: turn ? turn.tool : '', error: '', loadedFor: pid,
       side: j.side || [], sideRun: j.side_running ? { id: j.side_running, streaming: '' } : null });
     if (j.side_running) Chat.sideOpen.add(j.side_running);
     chatEngineFrom(j);
@@ -12201,8 +12201,9 @@ function chatMsgHTML(m, i) {
   }
   return `<div class="chat-msg claude" data-ts="${m.ts || ''}"><div class="md chat-md" data-md-chat="${i}"></div><div class="chat-acts"><button class="rp-icon-btn sm" onclick="chatCopy(${i})" title="Copy" aria-label="Copy">${ICON_COPY}</button><button class="rp-icon-btn sm" onclick="chatSaveAsNote(${i})" title="Save as a note" aria-label="Save as a note">${ICON_NOTE}</button></div></div>`;
 }
-function chatToolLabel(t) { return { WebSearch: 'Searching the web…', WebFetch: 'Reading a web page…', Read: 'Looking at the PDF…', Grep: 'Looking through your library…', Glob: 'Looking through your library…',
-  web_search: 'Searching the web…', web_fetch: 'Reading a web page…', view_pages: 'Looking at the PDF…', search_library: 'Looking through your library…' }[t] || (t ? 'Working…' : ''); }
+function chatToolLabel(t) { return { WebSearch: 'Searching the web…', WebFetch: 'Reading a web page…', Read: 'Looking at your image…', Grep: 'Looking through your library…', Glob: 'Looking through your library…',
+  web_search: 'Searching the web…', web_fetch: 'Reading a web page…', view_pages: 'Looking at the PDF…', zoom: 'Looking closely at the PDF…', find_text: 'Searching the PDF…',
+  page_text: 'Reading the PDF…', pdf_info: 'Looking through the PDF…', run_python: 'Running Python on the PDF…', search_library: 'Looking through your library…' }[t] || (t ? 'Working…' : ''); }
 
 /* Markdown with clickable citations [[p.N "exact words"]], and cards for notes/highlights Claude was asked to add */
 const QUOTE_RE = /\[\[p\.(\d+)\s+"([^"\]\n]*)"\]\]/g;
@@ -12664,6 +12665,13 @@ function sideLiveSoon() {
     if (stick) box.scrollTop = box.scrollHeight;
   }, 70);
 }
+function sideTool(name) {   // what it's doing (looking at a figure), until it writes on
+  const el = document.getElementById('sideLiveMd');
+  if (!el) return;
+  let s = document.getElementById('sideStatus');
+  if (!s) { el.insertAdjacentHTML('afterend', '<div class="chat-status" id="sideStatus"></div>'); s = document.getElementById('sideStatus'); }
+  s.textContent = chatToolLabel(name);
+}
 async function sideSend(id) {
   const t = sideThread(id);
   if (!t || !sideOn()) return;
@@ -12693,6 +12701,7 @@ async function sideSend(id) {
         if (!line.trim()) continue;
         const e = JSON.parse(line);
         if (e.t === 'text') { reply += e.v; if (Chat.sideRun && Chat.sideRun.id === id) { Chat.sideRun.streaming = reply; sideLiveSoon(); } }
+        else if (e.t === 'tool') { if (Chat.sideRun && Chat.sideRun.id === id) sideTool(e.v); }
         else if (e.t === 'done') { ts = e.ts; uts = e.uts; if (e.error) err = /stopped|terminated|SIGTERM/i.test(e.error) ? 'Stopped.' : (e.engine === 'api' ? 'Claude API: ' : 'Claude Code: ') + e.error.slice(-200); }
       }
     }
@@ -12880,6 +12889,19 @@ async function blobToBase64(blob) {
   return btoa(s);
 }
 
+/* The PDF, for Claude to look at on the Mac: the file when it's only here (one you gave, an upload), else its address,
+   which the Mac fetches; when the Mac can't (a site that lets only a browser in), the reader's own copy goes. */
+async function chatPdf(p, has) {
+  try {
+    if (_reader.local) { const blob = await localPdfGet(p.id); return blob ? { pdfBase64: await blobToBase64(blob) } : {}; }
+    const pdfUrl = pdfSourceOf(p), doc = _reader.paper === p ? _reader.doc : null;
+    if (has || !doc) return { pdfUrl };
+    const r = await bridgeFetch('/paper/pdf', { method: 'POST', body: JSON.stringify({ paper: p.id, url: pdfUrl }) });
+    if (r.ok && (await r.json()).pdf) return {};
+    return { pdfBase64: await blobToBase64(new Blob([await doc.getData()])) };
+  } catch (e) { return {}; }
+}
+
 /* ---- one turn ---- */
 async function chatSend(text, auto, shown) {   // shown: what the chat shows you asked, when it isn't the text itself
   const conv = (auto && auto.conv) || Chat.conv || (Chat.conv = newConvId()), bg = conv !== Chat.conv;   // bg: going on with a conversation you've left (it asked for a paper)
@@ -12916,9 +12938,8 @@ async function chatSend(text, auto, shown) {   // shown: what the chat shows you
   if (fresh) {
     try { if (_reader.doc) body.paperText = await pdfText(_reader.doc, 'r:' + pid + ':' + (_reader.doc.fingerprints || [''])[0]); } catch (e) {}
     if (!body.paperText) body.paperText = [p.title, p.authors, p.abstract].filter(Boolean).join('\n');
-    if (_reader.local) { try { const blob = await localPdfGet(pid); if (blob) body.pdfBase64 = await blobToBase64(blob); } catch (e) {} }
-    else body.pdfUrl = pdfSourceOf(p);
   }
+  if (fresh || (!bg && !Chat.pdf)) Object.assign(body, await chatPdf(p, Chat.pdf));
   let reply = '', replyTs = null, failed = '';
   try {
     const res = await bridgeFetch('/chat/send', { method: 'POST', body: JSON.stringify(body) });
@@ -12938,7 +12959,7 @@ async function chatSend(text, auto, shown) {   // shown: what the chat shows you
         const e = JSON.parse(line);
         if (e.t === 'text') { reply += e.v; turn.reply = reply; turn.tool = ''; if (here()) { Chat.streaming = reply; Chat.tool = ''; scheduleLive(); } }
         else if (e.t === 'tool') { turn.tool = e.v; if (here()) { Chat.tool = e.v; scheduleLive(); } }
-        else if (e.t === 'done') { chatEngineFrom({ engine: e.engine, api: Chat.api || e.engine === 'api' }); if (e.uts) user.ts = e.uts; replyTs = e.ts || null; /* the Mac's own times: side chats are tied to them */ if (e.error && !reply) throw new Error(/stopped|terminated|SIGTERM/i.test(e.error) ? 'Stopped.' : (e.engine === 'api' ? 'Claude API: ' : 'Claude Code: ') + e.error.slice(-200)); }
+        else if (e.t === 'done') { chatEngineFrom({ engine: e.engine, api: Chat.api || e.engine === 'api' }); if (e.uts) user.ts = e.uts; if (here() && e.pdf != null) Chat.pdf = e.pdf; replyTs = e.ts || null; /* the Mac's own times: side chats are tied to them */ if (e.error && !reply) throw new Error(/stopped|terminated|SIGTERM/i.test(e.error) ? 'Stopped.' : (e.engine === 'api' ? 'Claude API: ' : 'Claude Code: ') + e.error.slice(-200)); }
       }
     }
     if (here()) Chat.fresh = false;

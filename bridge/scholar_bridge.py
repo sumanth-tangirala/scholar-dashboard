@@ -5,15 +5,17 @@ A small local server that lets the dashboard (the GitHub Pages site, or scholar.
 through Claude Code on this laptop: one Claude Code session per paper, streamed back to the page.
 Or, once bridge/api_setup.sh has stored an API key, through the Claude API (the chat panel's Code / API switch):
 the bridge then keeps each conversation itself and gives Claude the same abilities as tools (web search and
-fetch, looking at the PDF's pages, searching your library). A conversation can change engine midway: the
-other one is shown the turns it missed.
+fetch, the PDF, searching your library). A conversation can change engine midway: the other one is shown the
+turns it missed. On both, pdf_tools.py is what Claude can do with the PDF: look at its pages and figures, search it,
+run Python on it.
 
 Safety:
   * listens on 127.0.0.1 only, and answers only the dashboard's own origins;
   * every request except /health and /pair needs a pairing token, issued only after you click Allow in a
     macOS dialog on this laptop;
   * Claude runs with no shell, no connectors or plugins, and may read only files in this bridge's work folder
-    (the paper PDFs and figures the dashboard sends); it may search and fetch from the web.
+    (the paper PDFs and figures the dashboard sends); it may search and fetch from the web. PDFs are opened, and the
+    Python it writes for them is run, only in a macOS sandbox: no network, no files but that PDF (see pdf_tools.py).
   * Tagging existing papers with a topic you approved (/topic/tag): the same, with add_topic.py.
   * Adding a paper (the dashboard's Add paper box, the browser extension, the MCP server: /paper/add): Claude only
     researches it, read-only, in the bridge's own copy of the repository (~/.scholar-bridge/repo); add_paper.py checks
@@ -24,12 +26,13 @@ Safety:
     can lose its own (it wipes a site's storage when the disk runs low), and another device fetches it from here.
 
 Everything lives in ~/.scholar-bridge:  token, config.json, chats/<paper>.json (what the dashboard shows, the paper's
-text, and an API conversation), work/ (Claude Code's working folder: papers/<paper>.pdf, attachments/), pylib/ (the
-Anthropic SDK). The Claude Code sessions themselves are ordinary ones: `cd ~/.scholar-bridge/work && claude --resume`.
+text, and an API conversation), work/ (Claude Code's working folder: papers/<paper>.pdf, attachments/), py/ (what its
+Python saved), pylib/ (the Anthropic SDK), pdflib/ (the PDF libraries). The Claude Code sessions themselves are
+ordinary ones: `cd ~/.scholar-bridge/work && claude --resume`.
 """
-import base64, json, os, re, secrets, shutil, socket, subprocess, sys, threading, time, urllib.request, uuid
+import base64, hashlib, json, os, re, secrets, shutil, socket, subprocess, sys, threading, time, urllib.request, uuid
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import add_paper, add_topic
+import add_paper, add_topic, pdf_tools
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(os.environ.get('SCHOLAR_BRIDGE_PORT', '7823'))
@@ -43,19 +46,21 @@ CHATS = os.path.join(HOME, 'chats')
 TOKEN_FILE = os.path.join(HOME, 'token')
 UPLOADS = os.path.join(HOME, 'uploads')   # uploaded papers' PDFs and videos: <id>.pdf, <id>.video (+ .json: name, type)
 CONFIG_FILE = os.path.join(HOME, 'config.json')   # the API key (bridge/api_setup.sh) and which engine Chat uses
-PYLIB = os.path.join(HOME, 'pylib')   # the Anthropic SDK and pypdf, installed here by api_setup.sh (not into your Python)
+PYLIB = os.path.join(HOME, 'pylib')   # the Anthropic SDK, installed here by api_setup.sh (not into your Python)
 SESSIONS_FILE = os.path.join(HOME, 'sessions.json')
 NO_MCP = os.path.join(HOME, 'no-mcp.json')
 MODELS = {'opus': 'opus', 'sonnet': 'sonnet', 'haiku': 'haiku'}
 API_MODELS = {'opus': 'claude-opus-5-5', 'sonnet': 'claude-sonnet-5-5', 'haiku': 'claude-haiku-5-5'}
 EFFORTS = {'low', 'medium', 'high', 'xhigh', 'max'}   # anything else: the default of Claude Code or of the model
-VERSION = 10  # 2: /paper/add; 3: /topic/tag; 4: the Claude API engine (/engine); 5: copies of uploaded papers (/upload);
+VERSION = 11  # 2: /paper/add; 3: /topic/tag; 4: the Claude API engine (/engine); 5: copies of uploaded papers (/upload);
               # 6: papers to add wait in a queue (/paper/add?id=, /paper/adds), for the extension and the MCP server;
               # 7: lists (/lists: papers into or out of a list; /lists/changes; /paper/add takes lists);
               # 8: stars too (/papers/edit, the same as /lists with star; /papers/changes has both)
               # 9: side chats (/chat/side: a quick question about words in an answer, to Haiku, in its own conversation)
               # 10: an answer belongs to its conversation, not its paper: New chat and History while one is being written
               #     leave it writing in its own chat (conv in /chat, /chats, /chat/send and /chat/stop)
+              # 11: Claude sees the PDF and works on it (pdf_tools.py), in both engines and in side chats; /chat says
+              #     whether the PDF is here (pdf), and the page sends it whenever it isn't
 UPLOAD_KINDS = {'pdf': 'application/pdf', 'video': 'video/mp4'}
 UPLOAD_MAX = 4 << 30   # 4 GB
 
@@ -262,7 +267,7 @@ def code_stream(proc, emit):
             if ev.get('type') == 'content_block_delta' and (ev.get('delta') or {}).get('type') == 'text_delta':
                 chunk = ev['delta'].get('text', ''); text += chunk; emit({'t': 'text', 'v': chunk})
             elif ev.get('type') == 'content_block_start' and (ev.get('content_block') or {}).get('type') in ('tool_use', 'server_tool_use'):
-                emit({'t': 'tool', 'v': ev['content_block'].get('name')})
+                emit({'t': 'tool', 'v': str(ev['content_block'].get('name') or '').replace('mcp__pdf__', '')})
             elif ev.get('type') == 'message_start' and text and not text.endswith('\n\n'):
                 text += '\n\n'; emit({'t': 'text', 'v': '\n\n'})   # a new assistant message after a tool call
         elif t == 'result':
@@ -358,6 +363,7 @@ def forget_paper(pid):
             os.remove(os.path.join(CHATS, f)); gone += 1
     for path in [os.path.join(WORK, 'papers', base + '.pdf')] + [os.path.join(WORK, 'attachments', f) for f in os.listdir(os.path.join(WORK, 'attachments')) if f.startswith(base + '-')]:
         if os.path.exists(path): os.remove(path); gone += 1
+    gone += pdf_tools.forget(pid)
     projects = os.path.expanduser('~/.claude/projects')
     for d in (os.listdir(projects) if os.path.isdir(projects) else []):
         for s in sessions:
@@ -394,15 +400,21 @@ A note, in Markdown (you may cite with [[p.N "..."]]).
 The comment, in Markdown: a sentence or a few.
 ```
 A comment goes on the user's highlight of those words if they have one, else it underlines them; put a color before its quote (```comment p.N color "exact words"```) to highlight them too. color is one of orange, yellow, green, blue, red, purple; <context> says what each means to this user, so choose by meaning. The quoted words follow the citation rules: verbatim, contiguous, a phrase to a sentence, from that page. Highlight the few passages that matter, not whole paragraphs. Never put a block inside a list or table; outside the blocks, say in a sentence or two what you added. Don't repeat what <context> shows is already there (items marked "added by you" are yours). You can't edit or delete existing notes, highlights or comments; if asked, say so and suggest the change."""
-NOTES_V = 1   # bump when NOTES changes: API conversations begun with an older prompt are told once
+
+# The PDF itself (pdf_tools.py's tools, the same on both engines)
+PDF = """The PDF: you have the paper's PDF itself, not just its text, and can do anything with it. view_pages shows pages as they look; zoom shows a figure, table or any part of a page up close; find_text and page_text search and read it; pdf_info lists its figures, tables, outline and links; run_python runs Python on it, for anything else (a vector plot's exact data, digitizing or measuring a plot, embedded images, computing on a table). <paper> has no figures, and loses table layout and some equations: before saying anything that depends on one, look at it, without being asked and without asking first. Never infer what a figure shows from its caption, and never say you can't see or render the PDF unless a tool has just failed, in which case say what failed. Say when a number is read off a plot (approximate) rather than printed in the paper. All of these also work on another paper's PDF: pass its library id, or its https address, as paper."""
 
 # A side chat: the user selected words in one of the main chat's answers and asks a cheaper model what they mean
 SIDE_MODEL = 'haiku'
 SIDE_SYSTEM = """You are a quick helper inside the user's paper-reading app. The user is reading a paper (its text is in <paper>, page-marked) and talking about it with another assistant, the main chat (in <main-chat>). They selected words from one of its answers (in <selected>) and opened this side chat to understand what it meant.
 
-Explain what they ask about those words, in the context of that answer and the paper: plainly and briefly (a few sentences or a short list), defining terms and notation, with a small concrete example when it helps. Focus on what they asked; don't redo the whole answer. If the main chat's answer looks wrong or unclear on this point, say so. You may cite the paper as [[p.N "exact words from the paper"]] (verbatim, contiguous, a phrase to a sentence; the app shows it as a small clickable pill, so each sentence must read fine without it). Use Markdown and $math$ / $$math$$. The panel is narrow: no tables wider than three short columns.{profile}"""
+Explain what they ask about those words, in the context of that answer and the paper: plainly and briefly (a few sentences or a short list), defining terms and notation, with a small concrete example when it helps. Focus on what they asked; don't redo the whole answer. If the main chat's answer looks wrong or unclear on this point, say so. You may cite the paper as [[p.N "exact words from the paper"]] (verbatim, contiguous, a phrase to a sentence; the app shows it as a small clickable pill, so each sentence must read fine without it). Use Markdown and $math$ / $$math$$. The panel is narrow: no tables wider than three short columns.
 
-SYSTEM = """You are a research assistant inside the user's paper-reading app. The user is reading one paper; its full text is given in <paper> in the conversation (page-marked){pdf_how}
+If the question is about a figure, plot, table or equation, look at it (zoom, view_pages; run_python for exact numbers) rather than guessing from the text; otherwise just answer, without tools.{profile}"""
+
+SYSTEM = """You are a research assistant inside the user's paper-reading app. The user is reading one paper; its full text is given in <paper> in the conversation (page-marked).{images_how}
+
+{pdf}
 
 Each message may start with <context>: the user's current highlights, comments and notes on this paper (they change as they read), their research interests, and sometimes other papers they @-mentioned. Use them; don't repeat them back.
 
@@ -416,11 +428,11 @@ Be direct and concise; use Markdown and $math$ / $$math$$. The chat is a narrow 
 
 # How each engine gives Claude the PDF, the user's images and library, and the web
 SYSTEM_CODE = {
-    'pdf_how': ', and the PDF is at ./papers/{pdf} if you need to look at a figure, table or equation layout (use Read with the pages you need). Images the user attaches are saved under ./attachments/ and named in their message.',
+    'images_how': ' Images the user attaches are saved under ./attachments/ and named in their message (Read them).',
     'library_how': 'the user\'s library is in ./library.tsv (tab-separated, one paper per line: id, title, authors, date, venue, topics, one-line summary, and flags such as starred, read, notes). When they refer to another paper by description ("the Ames backup-CBF paper", "the conformal STL one I read last month"), search that file with Grep (try a few keywords) to identify it.',
     'web': ''}
 SYSTEM_API = {
-    'pdf_how': '; to look at a figure, table or equation layout, call view_pages with the pages you need. Images the user attaches come with their message.',
+    'images_how': ' Images the user attaches come with their message.',
     'library_how': 'search_library searches the user\'s library (one paper per line: id, title, authors, date, venue, topics, one-line summary, and flags such as starred, read, notes). When they refer to another paper by description ("the Ames backup-CBF paper", "the conformal STL one I read last month"), search it (try a few keywords) to identify it.',
     'web': ' When you use the web, link the pages you relied on inline as Markdown links.'}
 
@@ -429,18 +441,42 @@ LIBRARY_TOOL = {
     'description': 'Search the user\'s paper library: every paper in their dashboard, one per line, tab-separated: id, title, authors, date, venue, topics, one-line summary, and flags (starred, read, lists, has my notes, opened <date>, added <date>, uploaded for review). Use it when the user refers to another paper by description, to find its id. It returns the header and up to 15 lines, those matching the most query words first (case-insensitive substring match on the whole line). Try other keywords (an author surname, title words, a topic, a venue or year) if the first search misses.',
     'input_schema': {'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'Keywords, e.g. "ames backup cbf" or "conformal stl 2026"'}}, 'required': ['query'], 'additionalProperties': False},
     'strict': True}
-PAGES_TOOL = {
-    'name': 'view_pages',
-    'description': 'Look at pages of the paper being read, as the PDF itself: figures, plots, tables and equation layout that the extracted text in <paper> loses. Pages are numbered as in <paper> ([p.N], from 1). Ask only for the pages you need, at most 5 per call; the pages stay in the conversation, so don\'t ask for the same page twice.',
-    'input_schema': {'type': 'object', 'properties': {'pages': {'type': 'string', 'description': 'Pages, e.g. "3", "4-6" or "2, 7"'}}, 'required': ['pages'], 'additionalProperties': False},
-    'strict': True}
+
+def main_system(engine, profile=''):
+    return SYSTEM.format(**(SYSTEM_API if engine == 'api' else SYSTEM_CODE), notes=NOTES, pdf=PDF, profile=profile)
+
+
+def prompt_update(told, system):
+    """A conversation keeps the system prompt it began with (Claude Code and the API both hold it to that), so when the
+    prompt here has changed since, it's told once, in a message: (the version to remember, what to say or '')."""
+    v = hashlib.sha256(system.encode()).hexdigest()[:12]
+    if told == v: return v, ''
+    return v, ('<app-update>\nThe app has changed since this conversation began. These are your instructions now; they replace the ones you were given. If you said earlier '
+               'that you couldn\'t do something they say you can (such as looking at the PDF), that has been fixed: do it now when it helps.\n\n' + system + '\n</app-update>')
+
+
+CODE_TOOLS = ['Read', 'Grep', 'Glob', 'WebSearch', 'WebFetch']
+
+
+def code_start(pid, conv, model, system, tools, session, fresh, effort=None):
+    """Claude Code for one message: these built-in tools (its files: the work folder only) and the PDF ones."""
+    args = [claude_bin(), '-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
+            '--model', MODELS[model], '--system-prompt', system, *(['--effort', effort] if effort in EFFORTS else []),
+            '--tools', *(tools or ['']),
+            '--allowedTools', *[t + '(./**)' if t in ('Read', 'Grep', 'Glob') else t for t in tools], 'mcp__pdf',
+            '--disallowedTools', 'Read(./papers/**)',   # (it would need a PDF program this Mac may not have: the PDF tools do it)
+            '--strict-mcp-config', '--mcp-config', pdf_tools.mcp_config(pid, conv), '--setting-sources', '',
+            ('--session-id' if fresh else '--resume'), session]
+    env = dict(os.environ, ENABLE_TOOL_SEARCH='false', MAX_MCP_OUTPUT_TOKENS='60000')   # the PDF tools are there from the start, and their pictures come whole
+    env['PATH'] = os.path.dirname(claude_bin()) + ':' + env.get('PATH', '/usr/bin:/bin')
+    return subprocess.Popen(args, cwd=WORK, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
 
 
 def api_tools(model):
     basic = model == 'haiku'   # Haiku takes the web tools without dynamic filtering
     return [{'type': 'web_search_20250305' if basic else 'web_search_20260209', 'name': 'web_search', 'max_uses': 5},
             {'type': 'web_fetch_20250910' if basic else 'web_fetch_20260209', 'name': 'web_fetch', 'max_uses': 5, 'max_content_tokens': 40000},
-            LIBRARY_TOOL, PAGES_TOOL]
+            LIBRARY_TOOL] + pdf_tools.TOOLS
 
 
 def earlier_turns(msgs):
@@ -522,39 +558,43 @@ def search_library(query):
     return head + '\n' + '\n'.join(hits) if hits else f'No paper matches "{query}". Try other keywords.'
 
 
-def view_pages(pid, spec):
-    path = os.path.join(WORK, 'papers', safe_id(pid) + '.pdf')
-    if not os.path.exists(path): raise ValueError('No PDF of this paper is available here; use the text in <paper>.')
-    if PYLIB not in sys.path: sys.path.insert(0, PYLIB)
-    from pypdf import PdfReader, PdfWriter
-    reader = PdfReader(path)
-    n, pages = len(reader.pages), set()
-    for a, z in re.findall(r'(\d+)(?:\s*-\s*(\d+))?', spec):
-        a, z = int(a), int(z or a)
-        pages.update(range(min(a, z), max(a, z) + 1))
-    pages = sorted(p for p in pages if 1 <= p <= n)[:5]
-    if not pages: raise ValueError(f'The paper has pages 1-{n}.')
-    w = PdfWriter()
-    for p in pages: w.add_page(reader.pages[p - 1])
-    name = f'{safe_id(pid)}-{int(time.time() * 1000)}-pages.pdf'   # kept, so the conversation can be sent again as it was
-    with open(os.path.join(WORK, 'attachments', name), 'wb') as f: w.write(f)
-    return [{'type': 'text', 'text': f'Page{"s" if len(pages) > 1 else ""} {", ".join(map(str, pages))} of {n}:'},
-            {'type': 'document', 'source': {'type': 'base64', 'media_type': 'application/pdf', 'data': '@' + name}}]
+def pdf_tool(name, inp, pid, conv, turn):
+    """One of the PDF tools, as an API tool result's content: (blocks, failed). Pictures are kept as files, so the
+    conversation can be sent again as it was."""
+    blocks, failed = pdf_tools.call(name, inp, pid, conv, stopped=lambda: turn.stopped)
+    out = []
+    for b in blocks:
+        if b['type'] == 'text': out.append(b); continue
+        fn = f'{safe_id(pid)}-{uuid.uuid4().hex[:12]}.{b["media_type"].split("/")[1]}'
+        with open(os.path.join(WORK, 'attachments', fn), 'wb') as f: f.write(b['data'])
+        out.append({'type': 'image', 'source': {'type': 'base64', 'media_type': b['media_type'], 'data': '@' + fn}})
+    return out, failed
 
 
-def run_tool(b, pid):
+def run_tool(b, pid, conv, turn):
     """One of the bridge's own tools that Claude called; a failure goes back to Claude as an error it can act on."""
-    inp = b.input if isinstance(b.input, dict) else {}
+    inp, failed = b.input if isinstance(b.input, dict) else {}, False
     try:
         if b.name == 'search_library' and isinstance(inp.get('query'), str) and inp['query'].strip():
             content = search_library(inp['query'])
-        elif b.name == 'view_pages' and isinstance(inp.get('pages'), str):
-            content = view_pages(pid, inp['pages'])
+        elif b.name in pdf_tools.NAMES:
+            content, failed = pdf_tool(b.name, inp, pid, conv, turn)
         else:
             raise ValueError(f'Unknown tool or input: {b.name} {json.dumps(inp)[:200]}')
-        return {'type': 'tool_result', 'tool_use_id': b.id, 'content': content}
+        return {'type': 'tool_result', 'tool_use_id': b.id, 'content': content, **({'is_error': True} if failed else {})}
     except Exception as e:
         return {'type': 'tool_result', 'tool_use_id': b.id, 'content': str(e)[:500] or type(e).__name__, 'is_error': True}
+
+
+def run_tools(msg, pid, conv, turn):
+    """Every tool a reply called, at once (a few pictures take as long as one), answered in their order."""
+    calls = [b for b in msg.content if b.type == 'tool_use']
+    out = [None] * len(calls)
+    def one(i): out[i] = run_tool(calls[i], pid, conv, turn)
+    ts = [threading.Thread(target=one, args=(i,), daemon=True) for i in range(len(calls))]
+    for t in ts: t.start()
+    for t in ts: t.join()
+    return out
 
 
 class ApiTurn:
@@ -651,7 +691,7 @@ class Handler(BaseHTTPRequestHandler):
             pid = urllib.request.unquote(params.get('paper', ''))
             c = load_chat(pid)
             # fresh: the bridge doesn't have this conversation's paper yet (the page then sends its text and PDF)
-            return self.reply(200, {'messages': c['messages'], 'model': c.get('model', 'opus'), 'conv': c.get('conv') or '', 'running': is_running(pid, c), 'fresh': not c.get('paper_text'),
+            return self.reply(200, {'messages': c['messages'], 'model': c.get('model', 'opus'), 'conv': c.get('conv') or '', 'running': is_running(pid, c), 'fresh': not c.get('paper_text'), 'pdf': pdf_tools.has(pid),
                                     'engine': engine(), 'api': bool(config().get('api_key')),
                                     'side': side_view(pid, c['messages']), 'side_running': _side_tid.get(pid) if ('side:' + pid) in _running else None})
         return self.reply(404, {'error': 'not found'})
@@ -693,6 +733,11 @@ class Handler(BaseHTTPRequestHandler):
                 if c['messages'] or is_running(pid, c): archive_current(pid)
                 os.replace(target, chat_file(pid))
             return self.reply(200, {'ok': True})
+        if path == '/paper/pdf':   # fetch the PDF of the paper being read, if it isn't here: whether it is now (if not, the page sends its own copy)
+            pid = str(data.get('paper', ''))
+            if not safe_id(pid): return self.reply(400, {'error': 'paper'})
+            pdf_tools.keep(pid, str(data.get('url') or ''))
+            return self.reply(200, {'pdf': pdf_tools.has(pid)})
         if path == '/chat/stop':
             pid = data.get('paper', '')
             p = _running.get('side:' + pid if data.get('side') else run_key(pid, data.get('conv') or load_chat(pid).get('conv') or ''))
@@ -782,15 +827,13 @@ class Handler(BaseHTTPRequestHandler):
         try:
             model = d.get('model') if d.get('model') in MODELS else c.get('model', 'opus')
             eng = engine()
-            pdf_path = os.path.join(WORK, 'papers', safe_id(pid) + '.pdf')
-            if not c.get('paper_text') and (d.get('pdfBase64') or not os.path.exists(pdf_path)):   # a file you gave may have changed since
-                self.fetch_pdf(d.get('pdfUrl'), d.get('pdfBase64'), pdf_path)
+            pdf_tools.keep(pid, d.get('pdfUrl'), d.get('pdfBase64'), fresh=not c.get('paper_text'))
             if d.get('paperText'): c['paper_text'] = d['paperText']   # kept, so either engine can be given it
             names = []
             for i, img in enumerate(d.get('images') or []):   # figure crops: saved where Claude can see them
                 m = re.match(r'data:image/(png|jpeg);base64,(.+)', img or '')
                 if not m: continue
-                name = f'{safe_id(pid)}-{int(time.time())}-{i}.{m.group(1)}'
+                name = f'{safe_id(pid)}-{uuid.uuid4().hex[:12]}-{i}.{m.group(1)}'
                 with open(os.path.join(WORK, 'attachments', name), 'wb') as f: f.write(base64.b64decode(m.group(2)))
                 names.append(name)
             # the turns this engine hasn't seen (answered by the other one)
@@ -830,7 +873,7 @@ class Handler(BaseHTTPRequestHandler):
                     if text: c[seen_key] = len(msgs)   # (a question that got no answer is never passed on: see earlier_turns)
                     write_json(path, c)
             _running.pop(key, None)   # (before the page hears it's done: it may send the next message at once)
-            emit({'t': 'done', 'engine': eng, 'error': err if not text else '', 'ts': ats if text else None, 'uts': now})   # (ts: the answer's, which side chats are tied to)
+            emit({'t': 'done', 'engine': eng, 'error': err if not text else '', 'ts': ats if text else None, 'uts': now, 'pdf': pdf_tools.has(pid)})   # (ts: the answer's, which side chats are tied to)
             try: self.wfile.write(b'0\r\n\r\n'); self.wfile.flush()
             except Exception: pass
         finally:
@@ -891,20 +934,15 @@ class Handler(BaseHTTPRequestHandler):
     def side_code_turn(self, c, t, pid, profile, emit):
         fresh = not t.get('session')
         session = t.get('session') or str(uuid.uuid4())
-        parts = (side_intro(c, t) if fresh else []) + [t['messages'][-1]['text']]
-        args = [claude_bin(), '-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
-                '--model', MODELS[SIDE_MODEL], '--system-prompt', SIDE_SYSTEM.format(profile=profile),
-                '--tools', '',   # no tools: it has what it needs, and answers fast
-                '--strict-mcp-config', '--mcp-config', NO_MCP, '--setting-sources', '',
-                ('--session-id' if fresh else '--resume'), session]
-        env = dict(os.environ); env['PATH'] = os.path.dirname(claude_bin()) + ':' + env.get('PATH', '/usr/bin:/bin')
-        proc = subprocess.Popen(args, cwd=WORK, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+        sys_v, update = prompt_update(t.get('sys'), SIDE_SYSTEM.format(profile=''))
+        parts = (side_intro(c, t) if fresh else [update] if update else []) + [t['messages'][-1]['text']]
+        proc = code_start(pid, 'side-' + str(t.get('created', 0)), SIDE_MODEL, SIDE_SYSTEM.format(profile=profile), [], session, fresh)   # the PDF tools only: it has the rest of what it needs, and answers fast
         _running['side:' + pid] = proc
         proc.stdin.write('\n\n'.join(parts).encode()); proc.stdin.close()
         text, result = code_stream(proc, emit)
         err = '' if result else (proc.stderr.read().decode(errors='replace')[-600:] or 'stopped')
         if result and result.get('result') and not text: text = result['result']
-        return text, err, ({'session': session} if text else {})   # a session that never started: the next question starts one
+        return text, err, ({'session': session, 'sys': sys_v} if text else {})   # a session that never started: the next question starts one
 
     def side_api_turn(self, c, t, pid, profile, emit):
         turn = ApiTurn()
@@ -912,81 +950,20 @@ class Handler(BaseHTTPRequestHandler):
         try: anthropic, client = anthropic_sdk()
         except ImportError: return '', 'the Anthropic SDK isn\'t installed for the bridge: run bash bridge/api_setup.sh', {}
         hist = t.get('api') or []
-        new = {'role': 'user', 'content': [{'type': 'text', 'text': '\n\n'.join(([] if hist else side_intro(c, t)) + [t['messages'][-1]['text']])}]}
-        text, err = '', ''
-        try:
-            with client.beta.messages.stream(model=API_MODELS[SIDE_MODEL], max_tokens=8000, system=SIDE_SYSTEM.format(profile=profile), messages=hist + [new],
-                                             cache_control={'type': 'ephemeral', 'ttl': '1h'}) as s:   # the paper, between follow-ups
-                turn.stream = s
-                for ev in s:
-                    if turn.stopped: break
-                    if ev.type == 'content_block_delta' and ev.delta.type == 'text_delta':
-                        text += ev.delta.text; emit({'t': 'text', 'v': ev.delta.text})
-                if not turn.stopped and s.get_final_message().stop_reason == 'max_tokens': err = 'the answer reached its length limit.'
-        except Exception as e:
-            err = 'stopped' if turn.stopped else api_error(anthropic, e)
-        finally:
-            turn.stream = None
-        if turn.stopped and not err: err = 'stopped'
-        if text.strip(): return text, err, {'api': hist + [new, {'role': 'assistant', 'content': [{'type': 'text', 'text': text.strip()}]}]}
-        return text, err, {}
+        system = (hist and t.get('api_system')) or SIDE_SYSTEM.format(profile=profile)
+        new = [{'role': 'user', 'content': [{'type': 'text', 'text': '\n\n'.join(([] if hist else side_intro(c, t)) + [t['messages'][-1]['text']])}]}]
+        text, err, done = self.api_rounds(anthropic, client, turn, hist, new, pid, 'side-' + str(t.get('created', 0)), emit, model=API_MODELS[SIDE_MODEL], max_tokens=16000, system=system,
+                                          **({'tools': pdf_tools.TOOLS} if not hist or t.get('api_system') else {}),   # (one begun before it had them goes on without)
+                                          cache_control={'type': 'ephemeral', 'ttl': '1h'})   # the paper, between follow-ups
+        if not text.strip(): return text, err, {}
+        return text, err, {'api': hist + (new if done else [new[0], {'role': 'assistant', 'content': [{'type': 'text', 'text': text.strip()}]}]), **({'api_system': system} if not hist else {})}
 
-    def code_turn(self, c, d, pid, model, names, missed, profile, emit):
-        fresh = not c.get('session')
-        session = c.get('session') or str(uuid.uuid4())
-        pdf_name = safe_id(pid) + '.pdf'
-        parts = []
-        if fresh and c.get('paper_text'): parts.append('<paper>\n' + c['paper_text'] + '\n</paper>')
-        if earlier_turns(missed): parts.append(earlier_turns(missed))
-        if d.get('context'): parts.append('<context>\n' + d['context'] + '\n</context>')
-        if names: parts.append('Attached images (Read them): ' + ', '.join('./attachments/' + n for n in names))
-        parts.append(d.get('message', ''))
-        how = {**SYSTEM_CODE, 'pdf_how': SYSTEM_CODE['pdf_how'].format(pdf=pdf_name if os.path.exists(os.path.join(WORK, 'papers', pdf_name)) else '(none)')}
-        args = [claude_bin(), '-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
-                '--model', MODELS[model], '--system-prompt', SYSTEM.format(**how, notes=NOTES, profile=profile),
-                *(['--effort', d['effort']] if d.get('effort') in EFFORTS else []),
-                '--tools', 'Read', 'Grep', 'Glob', 'WebSearch', 'WebFetch',
-                '--allowedTools', 'Read(./**)', 'Grep(./**)', 'Glob(./**)', 'WebSearch', 'WebFetch',   # files: this folder only
-                '--strict-mcp-config', '--mcp-config', NO_MCP, '--setting-sources', '',
-                ('--session-id' if fresh else '--resume'), session]
-        env = dict(os.environ); env['PATH'] = os.path.dirname(claude_bin()) + ':' + env.get('PATH', '/usr/bin:/bin')
-        proc = subprocess.Popen(args, cwd=WORK, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
-        _running[run_key(pid, c['conv'])] = proc
-        proc.stdin.write('\n\n'.join(parts).encode()); proc.stdin.close()
-        c['session'] = session
-        save_conv(pid, c)
-
-        text, result = code_stream(proc, emit)
-        err = '' if result else (proc.stderr.read().decode(errors='replace')[-600:] or 'stopped')
-        if result and result.get('result') and not text: text = result['result']
-        return text, err, ({'session': None} if fresh and not text else {})   # a session that never started: the next message starts it again
-
-    def api_turn(self, c, d, pid, model, names, missed, profile, emit):
-        turn = ApiTurn()
-        _running[run_key(pid, c['conv'])] = turn
-        try: anthropic, client = anthropic_sdk()
-        except ImportError: return '', 'the Anthropic SDK isn\'t installed for the bridge: run bash bridge/api_setup.sh', {}
-        hist = c.get('api') or []
-        # the system prompt stays as the conversation began: changing it would make the API drop Claude's earlier thinking
-        system = (hist and c.get('api_system')) or SYSTEM.format(**SYSTEM_API, notes=NOTES, profile=profile)
-        # a conversation begun under an older prompt keeps it (see above), so it hears once what it can add now
-        told = not hist or NOTES in system or c.get('api_notes') == NOTES_V
-        head = []
-        if not hist and c.get('paper_text'): head.append('<paper>\n' + c['paper_text'] + '\n</paper>')
-        if not told: head.append('<app-update>The app has changed what you can add to my notes; this replaces any earlier instruction about notes and highlights.\n' + NOTES + '</app-update>')
-        if earlier_turns(missed): head.append(earlier_turns(missed))
-        if d.get('context'): head.append('<context>\n' + d['context'] + '\n</context>')
-        content = [{'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/' + n.rsplit('.', 1)[1], 'data': '@' + n}} for n in names]
-        content.append({'type': 'text', 'text': '\n\n'.join(head + [d.get('message', '') or 'Explain this.'])})
-        new = [{'role': 'user', 'content': content}]   # this turn's messages, kept once it's complete
-        params = dict(model=API_MODELS[model], max_tokens=64000, system=system, tools=api_tools(model),
-                      cache_control={'type': 'ephemeral', 'ttl': '1h'},   # the paper and the conversation so far, between questions
-                      betas=['server-side-fallback-2026-07-01'], fallbacks='default')   # a model that declines hands over to another
-        if d.get('effort') in EFFORTS: params['output_config'] = {'effort': d['effort']}
-
+    def api_rounds(self, anthropic, client, turn, hist, new, pid, conv, emit, **params):
+        """A reply through the API, with the tools it calls on the way, written as it comes: (text, what went wrong, whether
+        it's complete). This turn's messages are added to new."""
         text, err, kind, done = '', '', None, False
         try:
-            for _ in range(16):   # rounds of tool calls
+            for _ in range(24):   # rounds of tool calls
                 if turn.stopped: break
                 with client.beta.messages.stream(messages=hydrate(hist + new), **params) as s:
                     turn.stream = s
@@ -1004,7 +981,7 @@ class Handler(BaseHTTPRequestHandler):
                     msg = s.get_final_message()
                 new.append({'role': 'assistant', 'content': echo(msg.content)})
                 if msg.stop_reason == 'tool_use':
-                    new.append({'role': 'user', 'content': [run_tool(b, pid) for b in msg.content if b.type == 'tool_use']})
+                    new.append({'role': 'user', 'content': run_tools(msg, pid, conv, turn)})
                 elif msg.stop_reason != 'pause_turn':   # pause_turn: a long web search, carried on by sending it back
                     if msg.stop_reason == 'refusal': err = 'declined to answer this.'
                     elif msg.stop_reason == 'max_tokens': err = 'the answer reached its length limit.'
@@ -1018,9 +995,56 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             turn.stream = None
         if turn.stopped and not err: err = 'stopped'
-        if done and text: return text, err, {'api': hist + new, 'api_system': system, 'api_notes': NOTES_V}
+        return text, err, done
+
+    def code_turn(self, c, d, pid, model, names, missed, profile, emit):
+        fresh = not c.get('session')
+        session = c.get('session') or str(uuid.uuid4())
+        sys_v, update = prompt_update(c.get('code_sys'), main_system('code'))
+        parts = []
+        if fresh and c.get('paper_text'): parts.append('<paper>\n' + c['paper_text'] + '\n</paper>')
+        if update and not fresh: parts.append(update)
+        if earlier_turns(missed): parts.append(earlier_turns(missed))
+        if d.get('context'): parts.append('<context>\n' + d['context'] + '\n</context>')
+        if names: parts.append('Attached images (Read them): ' + ', '.join('./attachments/' + n for n in names))
+        parts.append(d.get('message', ''))
+        proc = code_start(pid, c['conv'], model, main_system('code', profile), CODE_TOOLS, session, fresh, d.get('effort'))
+        _running[run_key(pid, c['conv'])] = proc
+        proc.stdin.write('\n\n'.join(parts).encode()); proc.stdin.close()
+        c['session'] = session
+        save_conv(pid, c)
+
+        text, result = code_stream(proc, emit)
+        err = '' if result else (proc.stderr.read().decode(errors='replace')[-600:] or 'stopped')
+        if result and result.get('result') and not text: text = result['result']
+        return text, err, ({'code_sys': sys_v} if text else {'session': None} if fresh else {})   # a session that never started: the next message starts it again
+
+    def api_turn(self, c, d, pid, model, names, missed, profile, emit):
+        turn = ApiTurn()
+        _running[run_key(pid, c['conv'])] = turn
+        try: anthropic, client = anthropic_sdk()
+        except ImportError: return '', 'the Anthropic SDK isn\'t installed for the bridge: run bash bridge/api_setup.sh', {}
+        hist = c.get('api') or []
+        # the system prompt stays as the conversation began: changing it would make the API drop Claude's earlier thinking
+        system = (hist and c.get('api_system')) or main_system('api', profile)
+        sys_v, update = prompt_update(c.get('api_sys'), main_system('api'))
+        head = []
+        if not hist and c.get('paper_text'): head.append('<paper>\n' + c['paper_text'] + '\n</paper>')
+        if update and hist: head.append(update)
+        if earlier_turns(missed): head.append(earlier_turns(missed))
+        if d.get('context'): head.append('<context>\n' + d['context'] + '\n</context>')
+        content = [{'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/' + n.rsplit('.', 1)[1], 'data': '@' + n}} for n in names]
+        content.append({'type': 'text', 'text': '\n\n'.join(head + [d.get('message', '') or 'Explain this.'])})
+        new = [{'role': 'user', 'content': content}]   # this turn's messages, kept once it's complete
+        params = dict(model=API_MODELS[model], max_tokens=64000, system=system, tools=api_tools(model),
+                      cache_control={'type': 'ephemeral', 'ttl': '1h'},   # the paper and the conversation so far, between questions
+                      betas=['server-side-fallback-2026-07-01'], fallbacks='default')   # a model that declines hands over to another
+        if d.get('effort') in EFFORTS: params['output_config'] = {'effort': d['effort']}
+
+        text, err, done = self.api_rounds(anthropic, client, turn, hist, new, pid, c['conv'], emit, **params)
+        if done and text: return text, err, {'api': hist + new, 'api_system': system, 'api_sys': sys_v}
         if text.strip():   # stopped or failed partway: what was shown is kept, as a plain answer
-            return text, err, {'api': hist + [new[0], {'role': 'assistant', 'content': [{'type': 'text', 'text': text.strip()}]}], 'api_system': system, 'api_notes': NOTES_V}
+            return text, err, {'api': hist + [new[0], {'role': 'assistant', 'content': [{'type': 'text', 'text': text.strip()}]}], 'api_system': system, 'api_sys': sys_v}
         return text, err, {}   # nothing to keep: the next message is sent as if this one never was
 
     def receive_upload(self):
@@ -1046,19 +1070,15 @@ class Handler(BaseHTTPRequestHandler):
         write_json(upload_path(pid, kind, meta=True), {'name': name, 'type': (self.headers.get('X-File-Type') or '')[:100], 'size': n, 'at': time.time()})
         return self.reply(200, {'ok': True, 'size': n})
 
-    def fetch_pdf(self, url, b64, path):
-        try:
-            if b64:
-                with open(path, 'wb') as f: f.write(base64.b64decode(b64))
-            elif url and url.startswith('https://'):
-                req = urllib.request.Request(url, headers={'User-Agent': 'ScholarDashboard/1'})
-                with urllib.request.urlopen(req, timeout=30) as r, open(path, 'wb') as f: shutil.copyfileobj(r, f)
-        except Exception:
-            try: os.remove(path)
-            except Exception: pass
+
+def pdf_start():
+    pdf_tools.tidy()
+    try: pdf_tools.ensure()   # the PDF libraries, if they aren't installed yet (or Python is a new one)
+    except Exception as e: print('[bridge] PDF libraries:', e, flush=True)
 
 
 if __name__ == '__main__':
     print(f'Scholar bridge on http://127.0.0.1:{PORT} (claude: {claude_bin()})', flush=True)
     threading.Thread(target=add_worker, daemon=True).start()
+    threading.Thread(target=pdf_start, daemon=True).start()
     ThreadingHTTPServer(('127.0.0.1', PORT), Handler).serve_forever()
