@@ -1228,7 +1228,8 @@ body.tok-mode .tok-cues { display: block; position: absolute; inset: 0; pointer-
 .ac-foot { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 .ac-foot .grow { flex: 1; font-size: 11.5px; color: var(--text-muted); }
 .ac-foot .danger:hover { color: #f28b82; }
-.rp-head { display: flex; align-items: center; gap: 4px; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--border); min-height: 53px; box-sizing: border-box; }   /* docked panes' headers line up */
+.rp-head { display: flex; align-items: center; gap: 4px; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--border); min-height: 53px; box-sizing: border-box; container: rp-head / inline-size; }   /* docked panes' headers line up */
+.rp-head > :not(.grow) { flex-shrink: 0; }
 .rp-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: none; border: none; color: var(--text-muted); cursor: pointer; transition: background 0.15s, color 0.15s; }
 .rp-icon-btn:hover { background: rgba(255,255,255,0.07); color: var(--text); }
 .rp-icon-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -1406,6 +1407,15 @@ html:not(.no-hover) .rp-notes-edit .math-pill:hover { background: rgba(255,255,2
 /* ---- chat with Claude (reader panel) ---- */
 .rp-text-btn { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 12.5px; color: var(--text-muted); background: none; border: none; border-radius: 7px; padding: 5px 9px 5px 7px; cursor: pointer; transition: background 0.15s, color 0.15s; }
 .rp-text-btn:hover { background: rgba(255,255,255,0.07); color: var(--text); }
+@container rp-head (max-width: 332px) {   /* an iPad's panel: New chat is its plus alone, an icon like the others (all of them fit, at their full size) */
+  .rp-head .rp-text-btn { width: 32px; height: 32px; padding: 0; justify-content: center; border-radius: 8px; }
+  .rp-head .rp-text-btn span { display: none; }
+  .rp-head .rp-text-btn svg { width: 17px; height: 17px; stroke-width: 1.8; }
+}
+@container rp-head (max-width: 274px) {   /* the narrowest (an iPad held upright): closer tabs, in both panes' headers */
+  .rp-head .rp-tabs button { padding-left: 8px; padding-right: 8px; }
+  .rp-head .grow { margin-left: -4px; }
+}
 /* A review paper's video: at the top of the panel, under the visible pane's header (see VIDEO) */
 .rp-video { flex-shrink: 0; padding: 10px 10px 6px 12px; border-bottom: 1px solid var(--border); }
 .rp-video video { display: block; width: 100%; max-height: 42vh; background: #000; border-radius: 8px; }
@@ -1505,6 +1515,7 @@ body.rp-splitting, body.rp-splitting * { user-select: none !important; -webkit-u
 .chat-box:focus-within { border-color: var(--accent); }
 .chat-box textarea { width: 100%; box-sizing: border-box; background: none; border: none; resize: none; color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.5; outline: none; max-height: 180px; }
 .chat-box-row { display: flex; align-items: center; gap: 4px; }
+.chat-box-row .grow { flex: 1; }
 .chat-selects { display: contents; }
 .chat-select { appearance: none; -webkit-appearance: none; field-sizing: content; min-width: 0; max-width: 118px; text-overflow: ellipsis; font: inherit; font-size: 12px; color: var(--text-muted); background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 5px center; border: none; border-radius: 6px; padding: 4px 16px 4px 6px; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
 .chat-select:not(.effort) { flex-shrink: 0; }
@@ -1512,6 +1523,9 @@ body.rp-splitting, body.rp-splitting * { user-select: none !important; -webkit-u
 .chat-select.effort { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 17a8 8 0 1 1 16 0'/%3E%3Cpath d='M12 17l4-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 4px center, left 5px center; padding-left: 21px; }
 .chat-select:hover, .chat-select:focus-visible { background-color: rgba(255,255,255,0.07); color: var(--text); outline: none; }
 .chat-select option { background: #1d1d20; color: var(--text); }
+@container (max-width: 250px) {   /* the narrowest composer: Effort shows only its gauge (its level is in its tooltip and in the menu), not "D…" */
+  .chat-box-row .chat-select.effort { width: 30px; flex-shrink: 0; padding: 4px 0; color: transparent; background-position: right 2px center, left 3px center; }
+}
 /* A narrow composer that also has the Code / API menu (an iPad's panel): tighter menus, and Effort shows only its
    gauge (its level is in its tooltip and in the menu) */
 @container (max-width: 300px) {
@@ -4001,7 +4015,7 @@ const POPOVERS = '#tokMenu.open, #readerMenu.open, .save-dd, .copy-dd, .interest
 let _dismissTap = null;
 function closePopovers() {
   closeTokMenu(); toggleReaderMenu(false); closeSaveDD(); closeCopyDD(); closeInterestDD(); closeAbsPopup(); closeRelevancePopup(); sfSuggClose(); sfGuide(false); sfSheet(false);
-  const h = document.getElementById('chatHist'); if (h) h.remove();
+  closeChatHist();
 }
 document.addEventListener('pointerdown', e => {
   const open = [...document.querySelectorAll(POPOVERS)];
@@ -5893,7 +5907,7 @@ const kbFocusables = root => [...root.querySelectorAll('button, a[href], input, 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Tab' || e.metaKey || e.ctrlKey || e.altKey) return;
   const a = document.activeElement;
-  const menu = a && a.closest && a.closest('.save-dd, .copy-dd, .interest-dropdown, .group-add-dd.open');
+  const menu = a && a.closest && a.closest('.save-dd, .copy-dd, .interest-dropdown, .group-add-dd.open, #chatHist');
   const m = menu || KB_MODALS.map(sel => document.querySelector(sel)).find(Boolean);
   if (!m || (!menu && a && a.closest && a.closest(KB_FLOATING) && !m.contains(a))) return;
   const f = kbFocusables(m);
@@ -5923,7 +5937,7 @@ document.addEventListener('click', e => { if (e.target && e.target.closest && e.
 /* In a menu, Down and Up move through its choices (from the save menu's box into its lists, and back) */
 document.addEventListener('keydown', e => {
   if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.metaKey || e.ctrlKey || e.altKey) return;
-  const menu = e.target && e.target.closest && e.target.closest('.save-dd, .copy-dd, .interest-dropdown, .group-add-dd, #readerMenu, #tokMenu');
+  const menu = e.target && e.target.closest && e.target.closest('.save-dd, .copy-dd, .interest-dropdown, .group-add-dd, #readerMenu, #tokMenu, #chatHist');
   if (!menu) return;
   const items = kbFocusables(menu), i = items.indexOf(e.target);
   if (!items.length) return;
@@ -8892,7 +8906,8 @@ async function readerZoom(dir) {
 function toggleReaderMenu(force) {
   const m = document.getElementById('readerMenu'), b = document.getElementById('readerMore');
   const open = typeof force === 'boolean' ? force : !m.classList.contains('open');
-  if (open) { offPaint(document.getElementById('readerDl').dataset.off); videoMenuPaint(); savePdfPaint(); popIn(m); } else fadeAway(m);
+  if (open) { offPaint(document.getElementById('readerDl').dataset.off); videoMenuPaint(); savePdfPaint(); popIn(m); }
+  else { if (m.contains(document.activeElement)) b.focus({ preventScroll: true }); fadeAway(m); }   // (it fades: focus would be lost when it's gone)
   b.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 /* Save the PDF as a file of your own: the copy the reader opened (from arXiv, a file you gave, or the offline copy),
@@ -8945,6 +8960,8 @@ async function toggleReaderDark() {
   document.getElementById('readerDarkBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
   renderInkBar();   // (the black pen is called white on dark pages)
 }
+let _escMenu = false;   // was a menu or dialog open when Esc was pressed? (seen before any of them closes, so one press never also leaves the reader)
+document.addEventListener('keydown', e => { if (e.key === 'Escape') _escMenu = !!document.querySelector(KB_OPEN); }, true);
 document.addEventListener('keydown', e => {
   if (!document.getElementById('reader').classList.contains('open')) return;
   const t = e.target;
@@ -8963,9 +8980,11 @@ document.addEventListener('keydown', e => {
   }
   if (e.key === 'Escape') {
     e.preventDefault();
-    if (document.getElementById('readerMenu').classList.contains('open')) toggleReaderMenu(false);
+    if (_escMenu) closePopovers();   // a menu, or a dialog that has just closed itself
+    else if (_askBox) closeAskBox(true);
     else if (_acId) closeAnnoCard();
     else if (document.getElementById('selBar').classList.contains('open')) { hideSelBar(); window.getSelection().removeAllRanges(); }
+    else if (document.getElementById('chatAskSel')) { document.getElementById('chatAskSel').remove(); window.getSelection().removeAllRanges(); }
     else if (document.getElementById('reader').classList.contains('zen')) exitZen();   // full screen: Esc leaves it first
     else closeReader();
   }
@@ -11090,7 +11109,9 @@ function chatShown() { return !readerPhone() && (panelMode() !== 'tabs' || _pane
 function savePanelLayout() { try { localStorage.setItem(PANEL_LAYOUT_KEY, JSON.stringify(PanelLayout)); } catch (e) {} }
 function applyPanelLayout() {
   const panel = document.getElementById('readerPanel'), mode = panelMode();
-  panel.dataset.layout = mode; panel.dataset.first = panelFirst(); panel.dataset.active = _panelTab;
+  panel.dataset.layout = mode; panel.dataset.first = panelFirst();
+  const chat = document.getElementById('chatRoot'), live = chat && _reader.paper && chat.dataset.paper === _reader.paper.id;
+  panel.dataset.active = readerPhone() && !live ? 'notes' : _panelTab;   // a phone has only Notes, even if a wider window was left on Chat (one still open as it narrows stays)
   panel.style.setProperty('--rp-split', (Math.min(0.8, Math.max(0.2, PanelLayout.split || 0.5)) * 100).toFixed(1) + '%');
 }
 function setPanelLayout(mode, first, active) {
@@ -11948,7 +11969,7 @@ function renderChatPane(force) {
   const input = document.getElementById('chatInput'); if (input) Chat.draftText = input.value;
   const ready = Chat.status === 'ready';
   if (ready && pid && Chat.loadedFor !== pid) { chatOpen(); return; }   // another paper: load its chat first
-  const head = `<div class="rp-head">${paneHeadStart('chat')}<span class="grow"></span><button class="rp-icon-btn ${Chat.refreshing ? 'spinning' : ''}" id="chatRefreshBtn" onclick="chatRefresh()" title="Reload this chat" aria-label="Reload chat"${Chat.refreshing ? ' disabled' : ''}>${ICON_REFRESH}</button>${ready && (Chat.history || []).some(c => c.id !== 'current') ? `<button class="rp-icon-btn" id="chatHistBtn" onclick="toggleChatHistory(event)" title="Earlier chats about this paper" aria-label="Earlier chats" aria-haspopup="true">${ICON_HISTORY}</button>` : ''}${ready ? `<button class="rp-text-btn" onclick="chatNew()" title="Start a fresh conversation about this paper (this one is kept)">${ICON_PLUS}New chat</button>` : ''}${paneClose('chat')}</div>`;
+  const head = `<div class="rp-head">${paneHeadStart('chat')}<span class="grow"></span><button class="rp-icon-btn ${Chat.refreshing ? 'spinning' : ''}" id="chatRefreshBtn" onclick="chatRefresh()" title="Reload this chat" aria-label="Reload chat"${Chat.refreshing ? ' disabled' : ''}>${ICON_REFRESH}</button>${ready && (Chat.history || []).some(c => c.id !== 'current') ? `<button class="rp-icon-btn" id="chatHistBtn" onclick="toggleChatHistory(event)" title="Earlier chats about this paper" aria-label="Earlier chats" aria-haspopup="true" aria-expanded="false">${ICON_HISTORY}</button>` : ''}${ready ? `<button class="rp-text-btn" id="chatNewBtn" onclick="chatNew()" title="New chat: a fresh conversation about this paper (this one is kept)" aria-label="New chat">${ICON_PLUS}<span>New chat</span></button>` : ''}${paneClose('chat')}</div>`;
   const setup = {
     setup: `<p>Chat with Claude about this paper, with your highlights and notes in view. It runs through Claude Code on your laptop.</p><button class="ui-btn ui-btn-primary" onclick="chatConnect()">Connect to Claude Code</button>`,
     unknown: `<p class="chat-dim">Connecting to Claude Code…</p>`,
@@ -12019,10 +12040,14 @@ async function chatNew() {
   const i = document.getElementById('chatInput'); if (i) i.focus();
 }
 /* Earlier chats about this paper: pick one to continue it (Claude remembers it); the current one is kept */
+function closeChatHist() {
+  const el = document.getElementById('chatHist'), btn = document.getElementById('chatHistBtn');
+  if (el) el.remove();
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
 function toggleChatHistory(e) {
   e && e.stopPropagation();
-  const old = document.getElementById('chatHist');
-  if (old) { old.remove(); return; }
+  if (document.getElementById('chatHist')) return closeChatHist();
   const btn = document.getElementById('chatHistBtn'); if (!btn) return;
   const day = t => t ? new Date(t * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
   const el = document.createElement('div');
@@ -12033,11 +12058,14 @@ function toggleChatHistory(e) {
   document.getElementById('chatPane').appendChild(el);
   const b = btn.getBoundingClientRect(), p = document.getElementById('chatPane').getBoundingClientRect();
   el.style.top = (b.bottom - p.top + 4) + 'px';
-  setTimeout(() => document.addEventListener('click', function close(ev) { if (!el.contains(ev.target)) { el.remove(); document.removeEventListener('click', close); } }), 0);
+  btn.setAttribute('aria-expanded', 'true');
+  _kbBack = btn;
+  const first = el.querySelector('button'), byKey = e && e.detail === 0;   // (after a tap focus stays put: Safari would show it on the first chat)
+  if (first && (byKey || !document.documentElement.classList.contains('no-hover'))) first.focus({ preventScroll: true });
 }
 async function chatSwitch(id) {
   if (Chat.running) return;
-  const h = document.getElementById('chatHist'); if (h) h.remove();
+  closeChatHist();
   try {
     const r = await bridgeFetch('/chat/switch', { method: 'POST', body: JSON.stringify({ paper: _reader.paper.id, id }) });
     if (!r.ok) throw new Error();
