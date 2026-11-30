@@ -10,9 +10,11 @@ The databases are in the current folder: `papers_database.csv`, `interests_datab
 ## 1. Find the paper
 - Resolve the input to one specific paper. A link or DOI names it; for a title or description, search (arXiv,
   Google Scholar, the publisher, OpenReview). If two or more papers fit and you can't tell which, stop (see 4).
-- Visit the paper's page and take, **from the page itself**: the exact title, the full author list (comma-separated,
-  in order), the venue (conference/journal, or `arXiv`), the publication month and year (`"Mar 2026"`; year only if
-  the month is unknown), and the **abstract verbatim** (never paraphrased or shortened).
+- Visit the paper's page and take, **from the page itself**: the exact title, every author (comma-separated, in
+  order, full names; never "et al", and never the names in the input: those can be Google Scholar's short form, like
+  "J Levy, T Westenbroek…", or only the first few), the venue (conference/journal, or `arXiv`), the publication month
+  and year (`"Mar 2026"`; year only if the month is unknown), and the **abstract verbatim** (never paraphrased or
+  shortened).
 - `url`: a permanent link. Prefer the arXiv abstract page, a DOI link, or an OpenReview forum. Conference sites whose
   unversioned path shows the next edition (e.g. RSS) must use the year-specific path. Check a conference link opens
   the paper (no 404).
