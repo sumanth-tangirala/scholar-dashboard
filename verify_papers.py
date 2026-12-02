@@ -85,6 +85,21 @@ def initials(name):
     return len(w) > 1 and w[0].isupper() and len(w[0]) <= 4 and any(not x.isupper() for x in w[1:])
 
 
+def same_people(have, want):
+    """Whether the stored names (have) are the paper's (want), in order. arXiv splits a name it can't parse in two
+    ("Kwunhang (Edwin) Wong" became "Kwunhang", "Wong"), so two one-word names in a row may be one stored name."""
+    i = j = 0
+    while i < len(have) and j < len(want):
+        if same_person(have[i], want[j]):
+            j += 1
+        elif j + 1 < len(want) and len(want[j]) == len(want[j + 1]) == 1 and same_person(have[i], want[j] + want[j + 1]):
+            j += 2
+        else:
+            return False
+        i += 1
+    return i == len(have) and j == len(want)
+
+
 def authors_problem(stored, real=None):
     """(kind, problem) with a stored author list: kind is ok, fail or check. real: the paper's own list, when known."""
     s = (stored or '').strip()
@@ -95,7 +110,8 @@ def authors_problem(stored, real=None):
     have = people(s)
     if real:
         want = people(real)
-        if len(have) == len(want) and all(same_person(a, b) for a, b in zip(have, want)):
+        want = [w for k, w in enumerate(want) if not k or w != want[k - 1]]   # (arXiv's record can repeat a name: 2604.08036)
+        if same_people(have, want):
             return 'ok', ''
         known = [n for n in re.split(r'\s*[,;]\s*', s) if n]
         if sum(map(initials, known)) > len(known) / 2:
