@@ -8,6 +8,10 @@
 Claude Code gets them from this file run as a local MCP server over stdio (mcp_config(); one per message, ended with it);
 the API engine gets the same ones from the bridge (TOOLS, call()).
 
+The pictures they make are Claude's to look at; it shows the user one by putting [[image <id>]] in its answer, and the
+page draws it there. So each is kept, with what it shows, in ~/.scholar-bridge/pictures/<paper>/<id> (keep_picture());
+once an answer is written, those it didn't show are let go (prune()).
+
 Safety: a PDF is opened only in a separate Python process that macOS's sandbox (sandbox-exec) shuts in: no network, no
 other programs, and no files but that PDF, the libraries and the conversation's own folder (~/.scholar-bridge/py/<paper>/
 <conversation>), which is all it may write. It's also stopped at a limit of time, memory or disk. So neither a malicious
@@ -19,7 +23,7 @@ public addresses only).
 The libraries (PyMuPDF, NumPy, SciPy, Pillow, Matplotlib, pandas) live in ~/.scholar-bridge/pdflib/<python version>, not
 in your Python. The bridge installs them when they're missing (ensure()), so no program has to be installed by hand.
 """
-import base64, csv, hashlib, ipaddress, json, os, re, shutil, signal, socket, subprocess, sys, threading, time, urllib.parse, urllib.request, uuid
+import base64, csv, hashlib, ipaddress, json, os, re, secrets, shutil, signal, socket, subprocess, sys, threading, time, urllib.parse, urllib.request, uuid
 
 HOME = os.path.expanduser(os.environ.get('SCHOLAR_BRIDGE_HOME', '~/.scholar-bridge'))
 WORK = os.path.join(HOME, 'work')
@@ -28,6 +32,9 @@ PYDIR = os.path.join(HOME, 'py')   # run_python's folders, <paper>/<conversation
 # (several conversations about a paper can be answered at once, so they share nothing that's written; not in work/, so
 # Claude's file tools never meet what's saved there)
 UPLOADS = os.path.join(HOME, 'uploads')
+PICS = os.path.join(HOME, 'pictures')   # pictures the tools made, <paper>/<id>.img (+ .json: what it shows), for answers to show
+# (written only here, from what the sandbox sent through its pipe: the sandbox can't reach this folder)
+PIC_RE = re.compile(r'\[\[\s*(?:image|picture)\s*[:\s]\s*([0-9a-f]{8})\s*\]\]')   # how an answer shows one (index.html has the same)
 SELF = os.path.abspath(__file__)
 REPO_SRC = os.path.dirname(os.path.dirname(SELF))
 LIB = os.path.join(HOME, 'pdflib', 'py%d.%d' % sys.version_info[:2])   # a new Python gets its own
@@ -61,7 +68,7 @@ TOOLS = [
     tool('pdf_info', 'What the PDF holds: pages and their size, outline, every figure, table and algorithm found by its caption (page, box), which pages hold pictures or vector drawings, links, attachments, annotations.', {}, []),
     tool('run_python', 'Run Python on the PDF, for anything the other tools don\'t do: take a vector plot\'s exact data out of its drawing commands, digitize a plot that is a picture, extract embedded images, measure, compare pages, compute on a table\'s numbers, plot something. '
          'Ready to use: doc (PyMuPDF\'s document), page(n) (its page n, from 1), render(n, box=None, dpi=200) (a PIL image of it), show(x) (puts a PIL image, NumPy array or Matplotlib figure in the result, so you see it), PDF (the file\'s path), np, pymupdf. SciPy, Pillow, Matplotlib and pandas can be imported. '
-         'print what you need (a last expression is printed for you). Open Matplotlib figures and images are shown to you, not to the user. Each call is a new process, but files saved in the current folder are there for the next one. No network, no other files, 3 minutes.',
+         'print what you need (a last expression is printed for you). Open Matplotlib figures and what you show() come back to you as pictures, which you can then show the user in your answer. Each call is a new process, but files saved in the current folder are there for the next one. No network, no other files, 3 minutes.',
          {'code': {'type': 'string'}}, ['code']),
 ]
 NAMES = {t['name'] for t in TOOLS}
@@ -265,7 +272,7 @@ def own_folder(*names):
 
 
 def run(name, inp, pdf, folder, stopped=None):
-    """One tool call in the sandboxed process: (text, [(media type, bytes)], failed, whether the PDF is damaged)."""
+    """One tool call in the sandboxed process: (text, [(media type, bytes, what it shows)], failed, whether the PDF is damaged)."""
     if not os.path.exists(SANDBOX): raise Problem('This needs macOS\'s sandbox (sandbox-exec), which isn\'t on this Mac.')
     out, real = own_folder(*folder), os.path.realpath
     params = {'PY': sys.executable, 'PYREAL': real(sys.executable), 'PREFIX': real(sys.prefix), 'BASE': real(sys.base_prefix), 'LIB': real(LIB), 'SELF': real(SELF), 'PDF': real(pdf), 'OUT': out}
@@ -321,16 +328,101 @@ def run(name, inp, pdf, folder, stopped=None):
     try: res = json.loads(got['back'])
     except ValueError: res = {}
     if not isinstance(res, dict): res = {}
-    images = []
-    for i in (res.get('images') if isinstance(res.get('images'), list) else [])[:10]:
+    images, about = [], res.get('about') if isinstance(res.get('about'), list) else []
+    for n, i in enumerate((res.get('images') if isinstance(res.get('images'), list) else [])[:10]):
         try: data = base64.b64decode(i)
         except (ValueError, TypeError): continue
         kind = 'image/png' if data[:8] == b'\x89PNG\r\n\x1a\n' else 'image/jpeg' if data[:3] == b'\xff\xd8\xff' else ''
-        if kind and len(data) < 6 << 20: images.append((kind, data))
+        if kind and len(data) < 6 << 20: images.append((kind, data, shows(name, about[n] if n < len(about) else None)))
     text = '\n'.join(filter(None, [str(res.get('text') or '')[:TEXT_MAX], text.strip('\n'), why]))
     failed = bool(why or res.get('error') or p.returncode or not res)
     if failed and not text: text = f'It ended without a result (exit code {p.returncode}).'
     return text, images, failed, bool(res.get('damaged'))
+
+
+def shows(name, a):
+    """What a picture shows, from what the sandbox said, checked (it's only words for a caption, but they're its words):
+    a part of a page ({page, box, label}) or, for run_python, whatever Claude's code drew."""
+    if name == 'run_python': return {'kind': 'python'}
+    a, out = a if isinstance(a, dict) else {}, {'kind': 'page'}
+    if type(a.get('page')) is int and 0 < a['page'] < 100000: out['page'] = a['page']
+    b = a.get('box')
+    if isinstance(b, list) and len(b) == 4 and all(type(v) in (int, float) and 0 <= v <= 1 for v in b): out['box'] = [round(v, 4) for v in b]
+    if isinstance(a.get('label'), str) and a['label'].strip(): out['label'] = a['label'].strip()[:60]
+    return out
+
+
+def image_size(data):
+    """(width, height) of a PNG or JPEG, from its header."""
+    try:
+        if data[:8] == b'\x89PNG\r\n\x1a\n': return int.from_bytes(data[16:20], 'big'), int.from_bytes(data[20:24], 'big')
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF: i += 1; continue
+            m, n = data[i + 1], int.from_bytes(data[i + 2:i + 4], 'big')
+            if m in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF): return int.from_bytes(data[i + 7:i + 9], 'big'), int.from_bytes(data[i + 5:i + 7], 'big')
+            i += 2 + (n if m not in (0xD8, 0x01) and not 0xD0 <= m <= 0xD7 else 0)
+    except (IndexError, ValueError): pass
+    return 0, 0
+
+
+# ---------- the pictures answers show ----------
+def pics_dir(pid): return os.path.join(PICS, folder_name(pid) or 'none')
+
+
+def keep_picture(pid, conv, media, data, about, src=''):
+    """Keep a picture the tools made in this conversation, for an answer to show: its id (None if it can't be kept)."""
+    d = pics_dir(pid)
+    try:
+        os.makedirs(d, exist_ok=True)
+        for _ in range(8):
+            pic = secrets.token_hex(4)
+            meta = os.path.join(d, pic + '.json')
+            try: os.close(os.open(meta, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))   # the id is ours
+            except FileExistsError: continue
+            w, h = image_size(data)
+            for path, body in ((os.path.join(d, pic + '.img'), data),
+                               (meta, json.dumps({**about, 'id': pic, 'conv': conv, 'type': media, 'w': w, 'h': h, 'at': time.time(), **({'src': src[:300]} if src else {})}).encode())):
+                tmp = path + '.' + uuid.uuid4().hex[:8] + '.part'
+                with open(tmp, 'wb') as f: f.write(body)
+                os.replace(tmp, path)
+            return pic
+    except OSError: pass
+    return None
+
+
+def picture(pid, pic):
+    """(what it shows, its file) of a picture kept for this paper, or None."""
+    if not re.fullmatch(r'[0-9a-f]{8}', pic or ''): return None
+    d = pics_dir(pid)
+    try:
+        with open(os.path.join(d, pic + '.json')) as f: meta = json.load(f)
+    except (OSError, ValueError): return None
+    path = os.path.join(d, pic + '.img')
+    return (meta, path) if isinstance(meta, dict) and os.path.isfile(path) else None
+
+
+def pictures(pid, texts):
+    """What each picture these answers show shows ({id: {kind, page, box, label, src, w, h}}), for the page to draw them."""
+    out = {}
+    for pic in dict.fromkeys(PIC_RE.findall('\n'.join(t or '' for t in texts))):
+        got = picture(pid, pic)
+        if got: out[pic] = {k: v for k, v in got[0].items() if k in ('kind', 'page', 'box', 'label', 'src', 'w', 'h')}
+    return out
+
+
+def prune(pid, conv, texts):
+    """An answer is written: the pictures this conversation made that none of its answers shows are let go."""
+    keep, d = set(PIC_RE.findall('\n'.join(t or '' for t in texts))), pics_dir(pid)
+    for f in (os.listdir(d) if os.path.isdir(d) else []):
+        if not f.endswith('.json') or f[:-5] in keep: continue
+        try:
+            with open(os.path.join(d, f)) as fh: mine = json.load(fh).get('conv') == conv
+        except (OSError, ValueError, AttributeError): continue
+        if mine:
+            for x in (f[:-5] + '.img', f):
+                try: os.remove(os.path.join(d, x))
+                except OSError: pass
 
 
 def folder_mb(path):
@@ -363,6 +455,7 @@ def call(name, inp, current, conv='', stopped=None):
         pdf = locate(str(inp.get('paper') or ''), current)
         ensure()
         folder = (folder_name(current) or 'none', folder_name(conv) or 'chat')
+        other = str(inp.get('paper') or '').strip()
         text, images, failed, damaged = run(name, inp, pdf, folder, stopped)
         if damaged and os.path.dirname(pdf) == PAPERS:   # a download cut short: it's fetched again (or the page sends it with your next message)
             os.remove(pdf)
@@ -372,7 +465,10 @@ def call(name, inp, current, conv='', stopped=None):
     except Exception as e:
         return [{'type': 'text', 'text': f'{type(e).__name__}: {str(e)[:300]}'}], True
     out = [{'type': 'text', 'text': text}] if text else []
-    out += [{'type': 'image', 'media_type': m, 'data': d} for m, d in images]
+    for m, d, about in images:   # each named, so the answer can show it: [[image <id>]]
+        pic = keep_picture(current, conv, m, d, about, other if other and other != current else '')
+        if pic: out.append({'type': 'text', 'text': f'[picture {pic}]'})
+        out.append({'type': 'image', 'media_type': m, 'data': d})
     return out or [{'type': 'text', 'text': '(it printed nothing)'}], failed
 
 
@@ -381,12 +477,24 @@ def forget(pid):
     base, gone = safe_id(pid), 0
     if os.path.exists(os.path.join(PAPERS, base + '.pdf.src')): os.remove(os.path.join(PAPERS, base + '.pdf.src')); gone += 1
     if folder_name(pid) and os.path.isdir(os.path.join(PYDIR, folder_name(pid))): shutil.rmtree(os.path.join(PYDIR, folder_name(pid)), ignore_errors=True); gone += 1
+    if folder_name(pid) and os.path.isdir(pics_dir(pid)): shutil.rmtree(pics_dir(pid), ignore_errors=True); gone += 1
     return gone
 
 
 def tidy(days=30):
-    """Files run_python saved, and PDFs fetched from the web for a question, that nothing has touched for a month."""
-    old = time.time() - days * 86400
+    """Files run_python saved, and PDFs fetched from the web for a question, that nothing has touched for a month; and
+    pictures left half kept (the bridge stopped while keeping one)."""
+    old, day = time.time() - days * 86400, time.time() - 86400
+    for d in [os.path.join(PICS, f) for f in (os.listdir(PICS) if os.path.isdir(PICS) else [])]:
+        for f in (os.listdir(d) if os.path.isdir(d) and not os.path.islink(d) else []):
+            path, base = os.path.join(d, f), f.split('.')[0]
+            try:
+                if os.lstat(path).st_mtime > day: continue
+                if f.endswith('.part') or (f.endswith('.img') and not os.path.getsize(os.path.join(d, base + '.json'))) or (f.endswith('.json') and not os.path.exists(os.path.join(d, base + '.img'))): os.remove(path)
+            except OSError:
+                if f.endswith('.img'):
+                    try: os.remove(path)   # (its .json is gone)
+                    except OSError: pass
     papers = [os.path.join(PYDIR, f) for f in (os.listdir(PYDIR) if os.path.isdir(PYDIR) else [])]
     paths = [os.path.join(d, f) for d in papers if os.path.isdir(d) and not os.path.islink(d) for f in os.listdir(d)]
     paths += [os.path.join(PAPERS, f) for f in (os.listdir(PAPERS) if os.path.isdir(PAPERS) else []) if re.fullmatch(r'web-[0-9a-f]{16}\.pdf', f) or f.endswith('.part')]
@@ -403,12 +511,12 @@ def worker(lib, back):
     sys.path.insert(0, lib)
     req = json.loads(sys.stdin.buffer.readline())
     threading.Thread(target=lambda: (os.read(0, 1), os._exit(1)), daemon=True).start()   # nothing more is ever sent: this returns when who asked is gone
-    res = {'text': '', 'images': [], 'error': False}
+    res = {'text': '', 'images': [], 'about': [], 'error': False}
     import pymupdf
     pymupdf.TOOLS.mupdf_display_errors(False)
     inp, name = req['input'], req['tool']
 
-    def add_image(im, limit=ZOOM_PX):
+    def add_image(im, limit=ZOOM_PX, about=None):
         if len(res['images']) >= 10:
             if not res.get('more'): res['more'] = True; print('[only the first 10 pictures are shown]')
             return
@@ -418,6 +526,7 @@ def worker(lib, back):
         im.save(b, 'PNG')
         if b.tell() > 3 << 20: b = io.BytesIO(); im.convert('RGB').save(b, 'JPEG', quality=88)   # photographs: a tenth of the size
         res['images'].append(base64.b64encode(b.getvalue()).decode())
+        res['about'].append(about or {})
 
     def flat(im):   # transparency shows as paper white, not black
         from PIL import Image
@@ -435,11 +544,11 @@ def worker(lib, back):
         elif name == 'view_pages':
             ns, left = P.pages(inp['pages'], 8)
             res['text'] = f'Page{"s" if len(ns) > 1 else ""} {", ".join(map(str, ns))} of {len(doc)}' + (f' (at most 8 at a time: ask again for {left})' if left else '') + ':'
-            for n in ns: add_image(P.image(n, None, px=PAGE_PX), PAGE_PX)
+            for n in ns: add_image(P.image(n, None, px=PAGE_PX), PAGE_PX, {'page': n})
         elif name == 'zoom':
-            n, box, what = P.target(inp)
+            n, box, what, label = P.target(inp)
             res['text'] = f'{what} p.{n}, box {P.frac(n, box)}:'
-            add_image(P.image(n, box, px=ZOOM_PX))
+            add_image(P.image(n, box, px=ZOOM_PX), about={'page': n, 'box': P.box(n, box), 'label': label})
         elif name == 'find_text': res['text'] = P.find(inp['query'])
         elif name == 'page_text':
             ns, left = P.pages(inp['pages'], 20)
@@ -527,10 +636,12 @@ class Pdf:
         if q.is_empty or q.width < 2 or q.height < 2: raise Problem('That box holds nothing: it is [left, top, right, bottom], fractions of the page from 0 to 1.')
         return q
 
-    def frac(self, n, q):
+    def box(self, n, q):
         r = self.page(n).rect
         q = q or r
-        return '[%.3f, %.3f, %.3f, %.3f]' % ((q.x0 - r.x0) / r.width, (q.y0 - r.y0) / r.height, (q.x1 - r.x0) / r.width, (q.y1 - r.y0) / r.height)
+        return [min(1, max(0, round(v, 4))) for v in ((q.x0 - r.x0) / r.width, (q.y0 - r.y0) / r.height, (q.x1 - r.x0) / r.width, (q.y1 - r.y0) / r.height)]
+
+    def frac(self, n, q): return '[%.3f, %.3f, %.3f, %.3f]' % tuple(self.box(n, q))
 
     def pil(self, pix):
         from PIL import Image
@@ -627,7 +738,11 @@ class Pdf:
         q = found[0][1] | cap
         for r, *_ in self.lines(c['page']):   # tick labels and legends beside the drawing
             if r.intersects(q) and r.width < 0.5 * bounds.width and not any(r.intersects(b) for b in body): q |= r
-        return R(q.x0 - 8, q.y0 - 8, q.x1 + 8, q.y1 + 8) & bounds
+        # a margin, up to the text around it: no half-cut line of the paragraph above or below (the user may be shown it)
+        ls = [r for *_, lines in self.lines(c['page']) for _, r in lines if overlap(r, q)]
+        top = max([q.y0 - 8] + [r.y1 + 1 for r in ls if r.y1 <= q.y0 + 1])
+        bottom = min([q.y1 + 8] + [r.y0 - 1 for r in ls if r.y0 >= q.y1 - 1])
+        return R(q.x0 - 8, min(top, q.y0), q.x1 + 8, max(bottom, q.y1)) & bounds
 
     def where(self, c):
         q = self.region(c)
@@ -637,7 +752,7 @@ class Pdf:
         n, fig = inp.get('page'), str(inp.get('figure') or '').strip()
         if inp.get('box'):
             if not n: raise Problem('A box needs its page.')
-            return int(n), self.rect(n, inp['box']), ''
+            return int(n), self.rect(n, inp['box']), '', ''
         if fig:
             m = re.match(r'\s*(fig|tab|alg|lis|sch)\w*\.?\s*((?:[A-Z]\.?)?\d+(?:\.\d+)*|[IVXL]+)', fig, re.I)
             if not m: raise Problem('figure is a label such as "Figure 4", "Table 2" or "Algorithm 1".')
@@ -650,8 +765,8 @@ class Pdf:
             c = here[0]
             also = [f'p.{o["page"]}' for o in here[1:]]
             q = self.region(c)
-            return c['page'], q or self.page(c['page']).rect, f'{c["kind"].capitalize()} {c["num"]}' + (f' (also captioned on {", ".join(also)}: give page for that one)' if also else '') + ('' if q else f' is on this page (its caption at box {self.frac(c["page"], c["rect"])}; which part it takes up couldn\'t be told, so this is the whole page: zoom again with page and box)') + ','
-        if n: return int(n), self.page(n).rect, ''
+            return c['page'], q or self.page(c['page']).rect, f'{c["kind"].capitalize()} {c["num"]}' + (f' (also captioned on {", ".join(also)}: give page for that one)' if also else '') + ('' if q else f' is on this page (its caption at box {self.frac(c["page"], c["rect"])}; which part it takes up couldn\'t be told, so this is the whole page: zoom again with page and box)') + ',', f'{c["kind"].capitalize()} {c["num"]}'
+        if n: return int(n), self.page(n).rect, '', ''
         raise Problem('Say what to look at: a figure, or a page (with a box).')
 
     def find(self, query):

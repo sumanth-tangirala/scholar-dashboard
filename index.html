@@ -1503,6 +1503,28 @@ body.rp-splitting, body.rp-splitting * { user-select: none !important; -webkit-u
 .chat-auto { align-self: center; text-align: center; max-width: 90%; }
 @keyframes chat-breathe { 50% { opacity: 0.45; } }
 .chat-error { font-size: 12.5px; color: #e57373; background: rgba(229,115,115,0.08); border-radius: 8px; padding: 7px 10px; }
+.chat-pic { margin: 10px 0 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.chat-pic-frame { display: block; box-sizing: border-box; width: min(100%, calc(var(--ar) * 400px)); aspect-ratio: var(--ar); max-width: 100%; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; cursor: zoom-in; transition: border-color 0.15s, box-shadow 0.15s; }   /* (400px: a tall figure stays short enough to read around) */
+.chat-pic-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+html:not(.no-hover) button.chat-pic-frame:hover { border-color: rgba(255,255,255,0.3); box-shadow: 0 2px 12px rgba(0,0,0,0.35); }
+button.chat-pic-frame:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chat-pic-frame.loading { background: rgba(255,255,255,0.045); cursor: default; animation: skel 1.3s ease-in-out infinite; }
+.chat-pic-frame.failed { aspect-ratio: auto; width: auto; background: rgba(255,255,255,0.03); border-style: dashed; cursor: default; padding: 7px 11px; font-size: 12px; line-height: 1.5; color: var(--text-muted); }   /* (nothing to show: no room kept for it) */
+@media (prefers-reduced-motion: reduce) { .chat-pic-frame.loading { animation: none; } }
+.chat-pic-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; font-size: 12px; line-height: 1.5; color: var(--text-muted); user-select: none; -webkit-user-select: none; }   /* (not part of the answer's words: a side chat's selection doesn't take it) */
+.chat-pic-cap .cite-chip { margin: 0; }
+.chat-pic-cap .rp-ai { margin-right: -3px; }
+.pic-view { position: absolute; inset: 0; z-index: 337; background: rgba(0,0,0,0.82); display: none; align-items: center; justify-content: center; padding: 56px 24px 24px; cursor: zoom-out; }
+.pic-view.open { display: flex; animation: ui-fade 0.18s ease-out; }
+.pic-view figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 100%; max-height: 100%; animation: ui-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.pic-view img { cursor: default; display: block; max-width: 100%; max-height: calc(100dvh - 130px); min-height: 0; object-fit: contain; background: #fff; border-radius: 6px; box-shadow: 0 16px 48px rgba(0,0,0,0.6); }
+.pic-view .chat-pic-cap { color: rgba(255,255,255,0.72); font-size: 13px; }
+.pic-view .pdf-modal-x { top: 14px; right: 14px; color: rgba(255,255,255,0.7); }
+.pic-view .pdf-modal-x:hover { background: rgba(255,255,255,0.1); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .pic-view.open, .pic-view figure { animation: none; } }
+.pic-flash { position: absolute; pointer-events: none; border-radius: 4px; animation: pic-pulse 1.3s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+@keyframes pic-pulse { 0% { background-color: transparent; box-shadow: 0 0 0 0 transparent; } 18% { background-color: color-mix(in srgb, var(--note-line, #8aa4f0) 14%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--note-line, #8aa4f0) 70%, transparent); } 100% { background-color: transparent; box-shadow: 0 0 0 2px transparent; } }
+@media (prefers-reduced-motion: reduce) { .pic-flash { animation-duration: 1.6s; animation-timing-function: steps(2, jump-none); } }
 .chat-card { border: 1px solid var(--border); border-left: 3px solid var(--hc, var(--accent)); border-radius: 8px; padding: 7px 10px; margin: 8px 0; background: rgba(255,255,255,0.02); }
 .chat-card-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
 .chat-card-btn { font: inherit; font-size: 12px; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--accent); background: none; border: none; cursor: pointer; padding: 1px 4px; border-radius: 5px; transition: background 0.15s; }
@@ -2770,6 +2792,10 @@ html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.o
   </div>
   <div class="pdf-modal" id="pdfModal" role="dialog" aria-modal="true" aria-label="Change PDF" onclick="if (event.target === this) closePdfModal()">
     <div class="pdf-modal-box"><button class="pdf-modal-x" onclick="closePdfModal()" aria-label="Close">&times;</button><div id="pdfModalBody"></div></div>
+  </div>
+  <div class="pic-view" id="picView" role="dialog" aria-modal="true" aria-label="Picture" onclick="if (!event.target.closest('img, button')) picClose()">
+    <button class="pdf-modal-x" onclick="picClose()" title="Close (Esc)" aria-label="Close">&times;</button>
+    <figure><img id="picViewImg" alt=""><figcaption class="chat-pic-cap" id="picViewCap"></figcaption></figure>
   </div>
   <div class="sel-bar" id="selBar" role="toolbar" aria-label="Selection"></div>
   <div class="anno-card" id="annoCard" role="dialog" aria-label="Highlight"></div>
@@ -5908,7 +5934,7 @@ document.addEventListener('keydown', e => {
 });
 /* Overlays keep Tab inside them (the top one: a dialog over the reader keeps it in the dialog), so focus never wanders
    into the page underneath; a menu or card that opens on top of one (a highlight's card, the save menu) keeps its own */
-const KB_MODALS = ['#genericOverlay.open', '#vaultOverlay.open', '#macOverlay.open', '.keys-help.open', '#pdfModal.open', '#sfSheet.open', '.reader.open'];
+const KB_MODALS = ['#genericOverlay.open', '#vaultOverlay.open', '#macOverlay.open', '.keys-help.open', '#pdfModal.open', '#picView.open', '#sfSheet.open', '.reader.open'];
 const KB_FLOATING = '.save-dd, .copy-dd, .interest-dropdown, .group-add-dd, .abs-popup, .relevance-popup, #chatHist, .anno-card, .cite-dd, #selBar, #tokMenu, #readerMenu';
 const kbFocusables = root => [...root.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]')]
   .filter(x => !x.disabled && x.offsetParent !== null && getComputedStyle(x).visibility !== 'hidden');
@@ -5927,16 +5953,16 @@ document.addEventListener('keydown', e => {
 }, true);
 /* Where focus was before a menu, pop-up or dialog opened: when one closes (Esc, a choice in it, Done) and focus would
    be left nowhere, or on something now hidden, it goes back there, so the keyboard carries on from where you were */
-const KB_LAYERS = KB_FLOATING + ', .sf-sugg, .sf-guide, #sfSheet, .keys-help, #genericOverlay, #vaultOverlay, #macOverlay, #pdfModal, .chip-pop';
+const KB_LAYERS = KB_FLOATING + ', .sf-sugg, .sf-guide, #sfSheet, .keys-help, #genericOverlay, #vaultOverlay, #macOverlay, #pdfModal, #picView, .chip-pop';
 let _kbBack = null;
 document.addEventListener('focusin', e => { if (e.target && e.target.closest && !e.target.closest(KB_LAYERS) && e.target !== document.body) _kbBack = e.target; }, true);
-const KB_OPEN = '.save-dd, .copy-dd, .interest-dropdown, .group-add-dd.open, .abs-popup, .relevance-popup, #chatHist, #tokMenu.open, #readerMenu.open, #sfSheet.open, .sf-box.sugg-open, .sf-box.guide-open, .keys-help.open, #genericOverlay.open, #vaultOverlay.open, #macOverlay.open, #pdfModal.open';
+const KB_OPEN = '.save-dd, .copy-dd, .interest-dropdown, .group-add-dd.open, .abs-popup, .relevance-popup, #chatHist, #tokMenu.open, #readerMenu.open, #sfSheet.open, .sf-box.sugg-open, .sf-box.guide-open, .keys-help.open, #genericOverlay.open, #vaultOverlay.open, #macOverlay.open, #pdfModal.open, #picView.open';
 function kbRefocus(fromClick) {
   setTimeout(() => {
     if (fromClick && document.querySelector(KB_OPEN)) return;   // still open (a list ticked in the save menu): focus stays in it
     const a = document.activeElement;
     const lost = !a || a === document.body || !a.isConnected || a.offsetParent === null || getComputedStyle(a).visibility === 'hidden'
-      || (a.closest && a.closest('#sfSheet:not(.open), .keys-help:not(.open), #genericOverlay:not(.open), #vaultOverlay:not(.open), #macOverlay:not(.open), #pdfModal:not(.open), .group-add-dd:not(.open)'));
+      || (a.closest && a.closest('#sfSheet:not(.open), .keys-help:not(.open), #genericOverlay:not(.open), #vaultOverlay:not(.open), #macOverlay:not(.open), #pdfModal:not(.open), #picView:not(.open), .group-add-dd:not(.open)'));
     if (lost && _kbBack && _kbBack.isConnected && _kbBack.offsetParent !== null) _kbBack.focus({ preventScroll: true });
   }, 0);
 }
@@ -8976,6 +9002,7 @@ document.addEventListener('keydown', e => {
   if (document.getElementById('vaultOverlay').classList.contains('open')) { if (e.key === 'Escape') closeVaultModal(false); return; }
   if (document.getElementById('macOverlay').classList.contains('open')) return;   // (its own Esc: see CONNECT TO YOUR MAC)
   if (pdfModalOpen()) { if (e.key === 'Escape') { e.preventDefault(); closePdfModal(); } return; }
+  if (picViewOpen()) { if (e.key === 'Escape') { e.preventDefault(); picClose(); } return; }
   if (t && (/^(INPUT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable)) { if (e.key === 'Escape' && !_citeCtx) { t.blur(); if (_acId) closeAnnoCard(); } return; }   // typing: no reader shortcuts
   const SCROLL_KEYS = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End'];
   if (SCROLL_KEYS.includes(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey && (t === document.body || !t || !t.closest || !t.closest('#readerBody, button, a, input, select, video, [contenteditable]'))) {
@@ -11964,7 +11991,8 @@ async function chatLoad() {
     const turn = _chatTurns.get(conv), messages = j.messages || [];
     if (turn && !turn.accepted) messages.push(turn.user);
     Object.assign(Chat, { pid, conv, messages, fresh: j.fresh !== false, pdf: j.pdf !== false, model: j.model || 'opus', running: !!j.running || !!turn, streaming: turn ? turn.reply : '', tool: turn ? turn.tool : '', error: '', loadedFor: pid,
-      side: j.side || [], sideRun: j.side_running ? { id: j.side_running, streaming: '' } : null });
+      side: j.side || [], sideRun: j.side_running ? { id: j.side_running, streaming: '' } : null, pics: j.pics || {} });
+    for (const [k, v] of _pics) if (v.failed && k.startsWith(pid + ':')) _pics.delete(k);   // (a picture that failed to load is tried again)
     if (j.side_running) Chat.sideOpen.add(j.side_running);
     chatEngineFrom(j);
     // an answer still being written from before a reload: check back until it's saved
@@ -12285,21 +12313,144 @@ async function renderChatMarkdown(el, text, msgIdx) {
   if (!_mdReady) el.textContent = text;   // readable at once; formatted when the libraries arrive
   try { await loadMdLibs(); _mdReady = true; } catch (e) { return; }
   const slots = [], slot = html => `@@SLOT${slots.push(html) - 1}@@`;
+  const pics = [], pic = id => `@@PIC${pics.push(id) - 1}@@`;
   const blocks = chatBlocks(text);
   let bi = 0;
+  if (el.id === 'chatLiveMd' || el.id === 'sideLiveMd') text = String(text).replace(/\[\[(?:[^\]"\n]{0,20}|p\.\d+\s+"[^"\]\n]{0,400}"?)\]?$/, '');   // being written: a picture or citation just begun isn't shown as its raw start
   let src = String(text).replace(/```paper\s+([\w.-]+)\s*```/g, (m, id) => { const q = findPaper(id); return slot(`<div class="chat-status static">Reading ${q ? '<em>' + esc(shortQuote(q.title, 70)) + '</em>' : 'the paper'} and your notes on it\u2026</div>`); })
     .replace(CHAT_BLOCK_RE, () => { const i = bi++; return slot(chatCardHTML(blocks[i], msgIdx, i)); })
+    .replace(PIC_LINE_RE, (m, id) => '\n\n' + pic(id) + '\n\n')   // a picture on its own line is a block of its own
+    .replace(PIC_RE, (m, id) => pic(id))
     .replace(QUOTE_RE, quoteReplacer(slot))
     .replace(/\$\$([\s\S]+?)\$\$/g, (m, tex) => slot(katex.renderToString(tex, { displayMode: true, throwOnError: false })))
     .replace(/(^|[^\\$])\$([^\s$](?:[^$\n]*?[^\s$])?)\$/g, (m, pre, tex) => pre + slot(katex.renderToString(tex, { throwOnError: false })));
   let html = DOMPurify.sanitize(marked.parse(mdAlphaIn(src), { breaks: true, gfm: true }));
-  html = html.replace(/@@SLOT(\d+)@@/g, (m, i) => slots[+i]);
+  html = html.replace(/@@SLOT(\d+)@@/g, (m, i) => slots[+i])
+    .replace(/<p>\s*@@PIC(\d+)@@\s*<\/p>/g, (m, i) => picHTML(pics[+i])).replace(/@@PIC(\d+)@@/g, (m, i) => picHTML(pics[+i]));
   const tmp = document.createElement('div'); tmp.innerHTML = html; mdTables(tmp); mdAlphaOut(tmp);
   tmp.querySelectorAll('[data-card-note]').forEach(n => { const b = blocks[+n.dataset.cardNote]; n.dataset.cardSrc = b ? b.md.length + ':' + b.md.slice(-40) : ''; });
   morphChat(el, tmp.innerHTML);
   el.querySelectorAll('[data-card-note]').forEach(n => { const b = blocks[+n.dataset.cardNote]; if (b && n.dataset.done !== n.dataset.cardSrc) { n.dataset.done = n.dataset.cardSrc; renderNotesMarkdown(n, b.md, _rn); } });
   el.querySelectorAll('a[href]').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
+  if (pics.length) picsLoad(el);
 }
+
+/* ===== PICTURES IN ANSWERS =====
+   Claude shows a picture its PDF tools made (a figure or part of a page, or a plot from its Python) by putting
+   [[image <id>]] in its answer (bridge v12; its prompt says when). The Mac keeps the pictures answers show (GET
+   /chat/pic); each is drawn where it was put, in the shape it will have while it loads (/chat and an answer's done say
+   what each shows and its size), captioned with its figure and a page pill that shows that place in the paper. A plot
+   Claude made says so, with the sparkle that marks what Claude made. Clicking a picture enlarges it (#picView: its
+   own history step, so Back, Esc, × or a click anywhere but on it close it). Copy and Save as a note put its caption in words. */
+const PIC_RE = /\[\[\s*(?:image|picture)\s*[:\s]\s*([0-9a-f]{8})\s*\]\]/g;   // (the bridge's pdf_tools.PIC_RE)
+const PIC_LINE_RE = /^[ \t]*\[\[\s*(?:image|picture)\s*[:\s]\s*([0-9a-f]{8})\s*\]\][ \t]*$/gm;
+const _pics = new Map();   // '<paper>:<id>' -> { loading } | { url } (an object URL) | { failed: why }
+Chat.pics = {};            // id -> what it shows, for the paper on show: { kind: 'page' | 'python', page, box, label, src, w, h }
+function picSource(src) {   // another paper's picture: which paper
+  const q = findPaper(src);
+  if (q) return shortQuote(q.title, 60);
+  try { return new URL(src).hostname.replace(/^www\./, ''); } catch (e) { return String(src).slice(0, 40); }
+}
+function picWords(m) {   // in words: alt text, and what Copy and Save as a note put in its place
+  if (!m) return 'a picture';
+  if (m.kind === 'python') return 'a plot Claude made';
+  return [m.label, m.page && 'p. ' + m.page, m.src && picSource(m.src)].filter(Boolean).join(', ') || 'part of the paper';
+}
+function picsAsText(text) { return String(text).replace(PIC_RE, (m, id) => `(${picWords(Chat.pics[id])})`); }
+function picCaption(id, m) {
+  if (!m) return '';
+  const pg = Number.isInteger(m.page) ? m.page : 0;
+  if (m.kind === 'python') return `<span class="rp-ai" aria-hidden="true">${ICON_SPARKLE}</span><span>Made by Claude</span>`;
+  if (m.src) return `<span>${esc([m.label, pg && 'p.\u00a0' + pg, picSource(m.src)].filter(Boolean).join(', '))}</span>`;   // another paper's: where it's from, in words
+  if (!pg) return m.label ? `<span>${esc(m.label)}</span>` : '';
+  // the paper's own: a pill like a citation's, which shows that place in the paper
+  return `<button class="cite-chip${m.label ? '' : ' page-only'}" onclick="picGo('${id}')" title="${dataAttr('Show it in the paper (page ' + pg + ')')}"><span class="cp-page">p.\u00a0${pg}</span>${m.label ? `<span class="cp-q">${esc(m.label)}</span>` : ''}</button>`;
+}
+function picHTML(id) {
+  const m = Chat.pics[id] || null, c = _pics.get(Chat.pid + ':' + id) || {};
+  const r = m ? Number(m.w) / Number(m.h) : NaN, ar = r > 0 && isFinite(r) ? Math.min(5, Math.max(0.2, r)) : 4 / 3;   // (unknown until it loads: a figure's usual shape)
+  const what = picWords(m), cap = picCaption(id, m);
+  const frame = c.url ? `<button class="chat-pic-frame" style="--ar:${ar.toFixed(4)}" onclick="picOpen('${id}', this)" title="Enlarge" aria-label="${dataAttr('Enlarge ' + what)}"><img src="${c.url}" alt="${dataAttr(what)}" draggable="false"></button>`
+    : `<div class="chat-pic-frame ${c.failed ? 'failed' : 'loading'}" style="--ar:${ar.toFixed(4)}" role="img" aria-label="${dataAttr(c.failed || 'Loading ' + what)}">${c.failed ? `<span>${esc(c.failed)}</span>` : ''}</div>`;
+  return `<figure class="chat-pic" data-pic="${id}">${frame}${cap ? `<figcaption class="chat-pic-cap">${cap}</figcaption>` : ''}</figure>`;
+}
+/* Fetch the pictures in el that aren't here yet; each is drawn again where it shows once it has come (or failed) */
+function picsLoad(el) {
+  const pid = Chat.pid;
+  el.querySelectorAll('.chat-pic[data-pic]').forEach(f => {
+    const id = f.dataset.pic, key = pid + ':' + id;
+    if (_pics.has(key)) return;
+    _pics.set(key, { loading: true });
+    bridgeFetch('/chat/pic?paper=' + encodeURIComponent(pid) + '&id=' + id).then(async r => {
+      if (!r.ok) throw r.status;
+      try { const m = JSON.parse(r.headers.get('X-Pic') || 'null'); if (m && Chat.pid === pid) Chat.pics[id] = m; } catch (e) {}
+      _pics.set(key, { url: URL.createObjectURL(await r.blob()) });
+    }).catch(s => _pics.set(key, { failed: s === 404 ? 'This picture isn\u2019t kept on your Mac any more' : 'Couldn\u2019t load this picture from your Mac' }))
+      .then(() => { if (Chat.pid === pid) picRedraw(id); });
+  });
+}
+function picRedraw(id) {
+  const box = document.getElementById('chatScroll'), stick = box && chatAtBottom(box);
+  document.querySelectorAll(`#chatPane .chat-pic[data-pic="${id}"]`).forEach(f => { f.outerHTML = picHTML(id); });
+  if (stick) box.scrollTop = box.scrollHeight;   // (a size that wasn't known: the end stays in view)
+}
+/* A paper's place: scroll the reader to it and flash it (a whole page: just its top) */
+async function picGo(id) {
+  const m = Chat.pics[id];
+  if (!m || !m.page || m.src) return;
+  if (picViewOpen()) { picClose(); await new Promise(r => setTimeout(r, 30)); }
+  const wait = revealPaper();
+  if (wait) await new Promise(r => setTimeout(r, wait));
+  const body = document.getElementById('readerBody'), pg = body.querySelector(`.reader-page[data-page="${m.page}"]`);
+  if (!pg) return;
+  const b = m.box && !(m.box[0] < 0.02 && m.box[1] < 0.02 && m.box[2] > 0.98 && m.box[3] > 0.98) ? m.box : null;
+  const h = pg.offsetHeight, room = body.clientHeight;
+  const top = !b ? pg.offsetTop - 12 : Math.min(pg.offsetTop + b[1] * h - 24, pg.offsetTop + (b[1] + b[3]) / 2 * h - room / 2);   // centred, its top in view
+  const flash = () => {
+    if (!b) return;
+    const d = Object.assign(document.createElement('div'), { className: 'pic-flash' });
+    Object.assign(d.style, { left: b[0] * 100 + '%', top: b[1] * 100 + '%', width: (b[2] - b[0]) * 100 + '%', height: (b[3] - b[1]) * 100 + '%' });
+    (pg.querySelector('.annoLayer') || pg).appendChild(d);
+    d.addEventListener('animationend', () => d.remove(), { once: true });
+    setTimeout(() => d.remove(), 1800);
+  };
+  const to = Math.max(0, top);
+  if (Math.abs(body.scrollTop - to) < 4) return flash();
+  let fired = false; const go = () => { if (!fired) { fired = true; flash(); } };
+  body.addEventListener('scrollend', go, { once: true }); setTimeout(go, 900);
+  body.scrollTo({ top: to, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+let _picOpener = null;
+function picViewOpen() { return document.getElementById('picView').classList.contains('open'); }
+function picOpen(id, opener) {
+  if (!picShow(id, opener)) return;
+  history.pushState({ ...(history.state || {}), picView: id }, '', location.href);   // Back closes it (the address stays: nothing else reacts)
+}
+function picShow(id, opener) {
+  const c = _pics.get(Chat.pid + ':' + id), m = Chat.pics[id] || null;
+  if (!c || !c.url) return false;
+  const v = document.getElementById('picView'), img = document.getElementById('picViewImg'), cap = document.getElementById('picViewCap');
+  img.src = c.url; img.alt = picWords(m);
+  cap.innerHTML = picCaption(id, m); cap.style.display = cap.innerHTML ? '' : 'none';
+  v.classList.add('open'); _picOpener = opener || null;
+  v.querySelector('.pdf-modal-x').focus({ preventScroll: true });
+  return true;
+}
+function picHide() {
+  if (!picViewOpen()) return;
+  document.getElementById('picView').classList.remove('open');
+  const o = _picOpener; _picOpener = null;
+  if (o && o.isConnected) o.focus({ preventScroll: true });
+}
+function picClose() {
+  if (!picViewOpen()) return;
+  if (history.state && history.state.picView) history.back(); else picHide();
+}
+window.addEventListener('popstate', () => {   // Back closes it; Forward opens it again
+  const id = history.state && history.state.picView;
+  if (!id) picHide();
+  else if (!picViewOpen() && document.getElementById('reader').classList.contains('open')) picShow(id, document.querySelector(`#chatPane .chat-pic[data-pic="${id}"] button`));
+});
 document.addEventListener('click', e => {   // citation pills anywhere (chat, notes, cards) jump to the passage
   const b = e.target.closest && e.target.closest('.quote-chip[data-quote]');
   if (!b || !document.getElementById('reader').classList.contains('open')) return;
@@ -12702,7 +12853,7 @@ async function sideSend(id) {
         const e = JSON.parse(line);
         if (e.t === 'text') { reply += e.v; if (Chat.sideRun && Chat.sideRun.id === id) { Chat.sideRun.streaming = reply; sideLiveSoon(); } }
         else if (e.t === 'tool') { if (Chat.sideRun && Chat.sideRun.id === id) sideTool(e.v); }
-        else if (e.t === 'done') { ts = e.ts; uts = e.uts; if (e.error) err = /stopped|terminated|SIGTERM/i.test(e.error) ? 'Stopped.' : (e.engine === 'api' ? 'Claude API: ' : 'Claude Code: ') + e.error.slice(-200); }
+        else if (e.t === 'done') { ts = e.ts; uts = e.uts; if (Chat.pid === pid && e.pics) Object.assign(Chat.pics, e.pics); if (e.error) err = /stopped|terminated|SIGTERM/i.test(e.error) ? 'Stopped.' : (e.engine === 'api' ? 'Claude API: ' : 'Claude Code: ') + e.error.slice(-200); }
       }
     }
   } catch (e) { err = e.message === 'Failed to fetch' ? 'Lost the connection to your Mac.' : e.message; }
@@ -12959,7 +13110,7 @@ async function chatSend(text, auto, shown) {   // shown: what the chat shows you
         const e = JSON.parse(line);
         if (e.t === 'text') { reply += e.v; turn.reply = reply; turn.tool = ''; if (here()) { Chat.streaming = reply; Chat.tool = ''; scheduleLive(); } }
         else if (e.t === 'tool') { turn.tool = e.v; if (here()) { Chat.tool = e.v; scheduleLive(); } }
-        else if (e.t === 'done') { chatEngineFrom({ engine: e.engine, api: Chat.api || e.engine === 'api' }); if (e.uts) user.ts = e.uts; if (here() && e.pdf != null) Chat.pdf = e.pdf; replyTs = e.ts || null; /* the Mac's own times: side chats are tied to them */ if (e.error && !reply) throw new Error(/stopped|terminated|SIGTERM/i.test(e.error) ? 'Stopped.' : (e.engine === 'api' ? 'Claude API: ' : 'Claude Code: ') + e.error.slice(-200)); }
+        else if (e.t === 'done') { chatEngineFrom({ engine: e.engine, api: Chat.api || e.engine === 'api' }); if (e.uts) user.ts = e.uts; if (here() && e.pdf != null) Chat.pdf = e.pdf; if (Chat.pid === pid && e.pics) Object.assign(Chat.pics, e.pics); replyTs = e.ts || null; /* the Mac's own times: side chats are tied to them */ if (e.error && !reply) throw new Error(/stopped|terminated|SIGTERM/i.test(e.error) ? 'Stopped.' : (e.engine === 'api' ? 'Claude API: ' : 'Claude Code: ') + e.error.slice(-200)); }
       }
     }
     if (here()) Chat.fresh = false;
@@ -13073,13 +13224,13 @@ async function chatSaveAsNote(mi) {
   if (!await vaultReady()) return;
   if (!_rn) { setRnState('loading'); await loadReaderNotes(); if (!_rn) return; }
   const blocks = chatBlocks(m.text); let bi = 0;
-  const text = m.text.replace(CHAT_BLOCK_RE, () => { const b = blocks[bi++]; return b.kind === 'note' ? b.body : b.quote ? `[[p.${b.page} "${b.quote}"]]${b.md ? ' ' + b.md : ''}` : ''; }).replace(/\n{3,}/g, '\n\n').trim();
+  const text = picsAsText(m.text.replace(CHAT_BLOCK_RE, () => { const b = blocks[bi++]; return b.kind === 'note' ? b.body : b.quote ? `[[p.${b.page} "${b.quote}"]]${b.md ? ' ' + b.md : ''}` : ''; })).replace(/\n{3,}/g, '\n\n').trim();
   const now = new Date().toISOString(), e = { id: newNoteId(), text, created: now, updated: now, by: 'claude' };
   _rn.entries = (_rn.entries || []).concat(e);
   await savePaperNotes(_rn); renderReaderPanel();
   toast('Saved to your notes', () => chatUndoAdds([{ type: 'entry', obj: e }]));
 }
-function chatCopy(mi) { const m = Chat.messages[mi]; if (m) navigator.clipboard.writeText(m.text).then(() => toast('Copied'), () => toastError('Couldn’t copy: the browser blocked the clipboard')); }
+function chatCopy(mi) { const m = Chat.messages[mi]; if (m) navigator.clipboard.writeText(picsAsText(m.text)).then(() => toast('Copied'), () => toastError('Couldn’t copy: the browser blocked the clipboard')); }
 
 /* ---- finding a quoted passage on the page, and jumping to it ---- */
 function waitFor(test, ms) {

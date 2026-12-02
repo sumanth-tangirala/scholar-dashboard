@@ -8,6 +8,7 @@ the bridge then keeps each conversation itself and gives Claude the same abiliti
 fetch, the PDF, searching your library). A conversation can change engine midway: the other one is shown the
 turns it missed. On both, pdf_tools.py is what Claude can do with the PDF: look at its pages and figures, search it,
 run Python on it.
+Claude can show the user any picture those tools made for it, in its answer ([[image <id>]]; GET /chat/pic).
 
 Safety:
   * listens on 127.0.0.1 only, and answers only the dashboard's own origins;
@@ -27,7 +28,7 @@ Safety:
 
 Everything lives in ~/.scholar-bridge:  token, config.json, chats/<paper>.json (what the dashboard shows, the paper's
 text, and an API conversation), work/ (Claude Code's working folder: papers/<paper>.pdf, attachments/), py/ (what its
-Python saved), pylib/ (the Anthropic SDK), pdflib/ (the PDF libraries). The Claude Code sessions themselves are
+Python saved), pictures/ (those its answers show), pylib/ (the Anthropic SDK), pdflib/ (the PDF libraries). The Claude Code sessions themselves are
 ordinary ones: `cd ~/.scholar-bridge/work && claude --resume`.
 """
 import base64, hashlib, json, os, re, secrets, shutil, socket, subprocess, sys, threading, time, urllib.request, uuid
@@ -52,7 +53,7 @@ NO_MCP = os.path.join(HOME, 'no-mcp.json')
 MODELS = {'opus': 'opus', 'sonnet': 'sonnet', 'haiku': 'haiku'}
 API_MODELS = {'opus': 'claude-opus-5-5', 'sonnet': 'claude-sonnet-5-5', 'haiku': 'claude-haiku-5-5'}
 EFFORTS = {'low', 'medium', 'high', 'xhigh', 'max'}   # anything else: the default of Claude Code or of the model
-VERSION = 11  # 2: /paper/add; 3: /topic/tag; 4: the Claude API engine (/engine); 5: copies of uploaded papers (/upload);
+VERSION = 12  # 2: /paper/add; 3: /topic/tag; 4: the Claude API engine (/engine); 5: copies of uploaded papers (/upload);
               # 6: papers to add wait in a queue (/paper/add?id=, /paper/adds), for the extension and the MCP server;
               # 7: lists (/lists: papers into or out of a list; /lists/changes; /paper/add takes lists);
               # 8: stars too (/papers/edit, the same as /lists with star; /papers/changes has both)
@@ -61,6 +62,7 @@ VERSION = 11  # 2: /paper/add; 3: /topic/tag; 4: the Claude API engine (/engine)
               #     leave it writing in its own chat (conv in /chat, /chats, /chat/send and /chat/stop)
               # 11: Claude sees the PDF and works on it (pdf_tools.py), in both engines and in side chats; /chat says
               #     whether the PDF is here (pdf), and the page sends it whenever it isn't
+              # 12: answers show pictures the tools made ([[image <id>]]: GET /chat/pic; /chat and done carry pics)
 UPLOAD_KINDS = {'pdf': 'application/pdf', 'video': 'video/mp4'}
 UPLOAD_MAX = 4 << 30   # 4 GB
 
@@ -230,11 +232,19 @@ def side_view(pid, msgs):
     stamps, now, side = {m.get('ts') for m in msgs if m.get('role') == 'assistant'}, time.time(), load_side(pid)
     gone = [k for k, t in side['threads'].items() if t.get('deleted') and now - t['deleted'] > 86400]   # Undo is long past
     if gone:
-        for k in gone: del side['threads'][k]
+        for k in gone:
+            pdf_tools.prune(pid, side_conv(side['threads'][k]), [])   # (its pictures go with it)
+            del side['threads'][k]
         write_json(side_file(pid), side)
     return sorted(({'id': k, 'anchor': t['anchor'], 'messages': t['messages'], 'created': t.get('created', 0)}
                    for k, t in side['threads'].items() if t.get('messages') and not t.get('deleted') and t['anchor'].get('ts') in stamps),
                   key=lambda t: t['created'])
+
+
+def side_conv(t): return 'side-' + str(t.get('created', 0))   # what the PDF tools know a side chat by
+
+
+def answer_texts(msgs): return [m.get('text') or '' for m in msgs if m.get('role') == 'assistant']
 
 
 def side_intro(c, t):
@@ -402,7 +412,9 @@ The comment, in Markdown: a sentence or a few.
 A comment goes on the user's highlight of those words if they have one, else it underlines them; put a color before its quote (```comment p.N color "exact words"```) to highlight them too. color is one of orange, yellow, green, blue, red, purple; <context> says what each means to this user, so choose by meaning. The quoted words follow the citation rules: verbatim, contiguous, a phrase to a sentence, from that page. Highlight the few passages that matter, not whole paragraphs. Never put a block inside a list or table; outside the blocks, say in a sentence or two what you added. Don't repeat what <context> shows is already there (items marked "added by you" are yours). You can't edit or delete existing notes, highlights or comments; if asked, say so and suggest the change."""
 
 # The PDF itself (pdf_tools.py's tools, the same on both engines)
-PDF = """The PDF: you have the paper's PDF itself, not just its text, and can do anything with it. view_pages shows pages as they look; zoom shows a figure, table or any part of a page up close; find_text and page_text search and read it; pdf_info lists its figures, tables, outline and links; run_python runs Python on it, for anything else (a vector plot's exact data, digitizing or measuring a plot, embedded images, computing on a table). <paper> has no figures, and loses table layout and some equations: before saying anything that depends on one, look at it, without being asked and without asking first. Never infer what a figure shows from its caption, and never say you can't see or render the PDF unless a tool has just failed, in which case say what failed. Say when a number is read off a plot (approximate) rather than printed in the paper. All of these also work on another paper's PDF: pass its library id, or its https address, as paper."""
+PDF = """The PDF: you have the paper's PDF itself, not just its text, and can do anything with it. view_pages shows pages as they look; zoom shows a figure, table or any part of a page up close; find_text and page_text search and read it; pdf_info lists its figures, tables, outline and links; run_python runs Python on it, for anything else (a vector plot's exact data, digitizing or measuring a plot, embedded images, computing on a table). <paper> has no figures, and loses table layout and some equations: before saying anything that depends on one, look at it, without being asked and without asking first. Never infer what a figure shows from its caption, and never say you can't see or render the PDF unless a tool has just failed, in which case say what failed. Say when a number is read off a plot (approximate) rather than printed in the paper. All of these also work on another paper's PDF: pass its library id, or its https address, as paper.
+
+Showing pictures: the user sees only your answer, not what the tools show you. To show them a picture a tool gave you, put [[image ID]] on a line of its own where it belongs in your answer, with the ID from the "[picture ID]" just before that picture in the tool's result. The app shows the picture there, labelled with its figure and page, and the user can enlarge it. Show one when seeing it makes your point clearer, and say what to look at in it: the figure or table you're explaining (zoomed to the part that matters, rather than a whole page), or a plot you made with run_python (label its axes; the app marks it as made by you). Don't show every page you looked at, and never write as if a picture were shown without its [[image ID]]. A picture you didn't show in the answer it was made for isn't kept: to show it later, make it again. Pictures can't go into notes, highlights or comments."""
 
 # A side chat: the user selected words in one of the main chat's answers and asks a cheaper model what they mean
 SIDE_MODEL = 'haiku'
@@ -410,7 +422,7 @@ SIDE_SYSTEM = """You are a quick helper inside the user's paper-reading app. The
 
 Explain what they ask about those words, in the context of that answer and the paper: plainly and briefly (a few sentences or a short list), defining terms and notation, with a small concrete example when it helps. Focus on what they asked; don't redo the whole answer. If the main chat's answer looks wrong or unclear on this point, say so. You may cite the paper as [[p.N "exact words from the paper"]] (verbatim, contiguous, a phrase to a sentence; the app shows it as a small clickable pill, so each sentence must read fine without it). Use Markdown and $math$ / $$math$$. The panel is narrow: no tables wider than three short columns.
 
-If the question is about a figure, plot, table or equation, look at it (zoom, view_pages; run_python for exact numbers) rather than guessing from the text; otherwise just answer, without tools.{profile}"""
+If the question is about a figure, plot, table or equation, look at it (zoom, view_pages; run_python for exact numbers) rather than guessing from the text; otherwise just answer, without tools. When seeing part of a figure would help, show it: put [[image ID]] on a line of its own, with the ID from the "[picture ID]" before that picture in the tool's result, and the app shows it to the user.{profile}"""
 
 SYSTEM = """You are a research assistant inside the user's paper-reading app. The user is reading one paper; its full text is given in <paper> in the conversation (page-marked).{images_how}
 
@@ -687,13 +699,28 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {'changes': changes_view({'user_lists'})})
         if path == '/papers/changes':   # lists and stars
             return self.reply(200, {'changes': changes_view()})
+        if path == '/chat/pic':   # a picture an answer shows (made by the PDF tools for this paper)
+            got = pdf_tools.picture(urllib.request.unquote(params.get('paper', '')), params.get('id', ''))
+            if not got: return self.reply(404, {'error': 'not kept'})
+            meta, f = got
+            with open(f, 'rb') as fh: data = fh.read()
+            self.send_response(200); self.cors()
+            self.send_header('Content-Type', 'image/png' if meta.get('type') == 'image/png' else 'image/jpeg'); self.send_header('Content-Length', str(len(data)))
+            self.send_header('X-Content-Type-Options', 'nosniff'); self.send_header('Cache-Control', 'private, max-age=86400')
+            self.send_header('X-Pic', json.dumps({k: v for k, v in meta.items() if k in ('kind', 'page', 'box', 'label', 'src', 'w', 'h')}))
+            self.send_header('Access-Control-Expose-Headers', 'X-Pic'); self.end_headers()
+            try: self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError): pass
+            return
         if path == '/chat':
             pid = urllib.request.unquote(params.get('paper', ''))
             c = load_chat(pid)
+            side = side_view(pid, c['messages'])
             # fresh: the bridge doesn't have this conversation's paper yet (the page then sends its text and PDF)
             return self.reply(200, {'messages': c['messages'], 'model': c.get('model', 'opus'), 'conv': c.get('conv') or '', 'running': is_running(pid, c), 'fresh': not c.get('paper_text'), 'pdf': pdf_tools.has(pid),
                                     'engine': engine(), 'api': bool(config().get('api_key')),
-                                    'side': side_view(pid, c['messages']), 'side_running': _side_tid.get(pid) if ('side:' + pid) in _running else None})
+                                    'side': side, 'side_running': _side_tid.get(pid) if ('side:' + pid) in _running else None,
+                                    'pics': pdf_tools.pictures(pid, answer_texts(c['messages']) + [x for t in side for x in answer_texts(t['messages'])])})
         return self.reply(404, {'error': 'not found'})
 
     def do_POST(self):
@@ -872,8 +899,9 @@ class Handler(BaseHTTPRequestHandler):
                     c.update(state)
                     if text: c[seen_key] = len(msgs)   # (a question that got no answer is never passed on: see earlier_turns)
                     write_json(path, c)
+                    pdf_tools.prune(pid, c['conv'], answer_texts(msgs))
             _running.pop(key, None)   # (before the page hears it's done: it may send the next message at once)
-            emit({'t': 'done', 'engine': eng, 'error': err if not text else '', 'ts': ats if text else None, 'uts': now, 'pdf': pdf_tools.has(pid)})   # (ts: the answer's, which side chats are tied to)
+            emit({'t': 'done', 'engine': eng, 'error': err if not text else '', 'ts': ats if text else None, 'uts': now, 'pdf': pdf_tools.has(pid), 'pics': pdf_tools.pictures(pid, [text])})   # (ts: the answer's, which side chats are tied to)
             try: self.wfile.write(b'0\r\n\r\n'); self.wfile.flush()
             except Exception: pass
         finally:
@@ -924,7 +952,8 @@ class Handler(BaseHTTPRequestHandler):
                     t.update(state)
                     if not t['messages'] and not t.get('session') and not t.get('api'): del side['threads'][tid]
                     write_json(side_file(pid), side)
-            emit({'t': 'done', 'engine': eng, 'error': err if not text else '', 'ts': ats if text else None, 'uts': now})
+                    pdf_tools.prune(pid, side_conv(t), answer_texts(t['messages']))
+            emit({'t': 'done', 'engine': eng, 'error': err if not text else '', 'ts': ats if text else None, 'uts': now, 'pics': pdf_tools.pictures(pid, [text])})
             try: self.wfile.write(b'0\r\n\r\n'); self.wfile.flush()
             except Exception: pass
         finally:
@@ -936,7 +965,7 @@ class Handler(BaseHTTPRequestHandler):
         session = t.get('session') or str(uuid.uuid4())
         sys_v, update = prompt_update(t.get('sys'), SIDE_SYSTEM.format(profile=''))
         parts = (side_intro(c, t) if fresh else [update] if update else []) + [t['messages'][-1]['text']]
-        proc = code_start(pid, 'side-' + str(t.get('created', 0)), SIDE_MODEL, SIDE_SYSTEM.format(profile=profile), [], session, fresh)   # the PDF tools only: it has the rest of what it needs, and answers fast
+        proc = code_start(pid, side_conv(t), SIDE_MODEL, SIDE_SYSTEM.format(profile=profile), [], session, fresh)   # the PDF tools only: it has the rest of what it needs, and answers fast
         _running['side:' + pid] = proc
         proc.stdin.write('\n\n'.join(parts).encode()); proc.stdin.close()
         text, result = code_stream(proc, emit)
@@ -952,7 +981,7 @@ class Handler(BaseHTTPRequestHandler):
         hist = t.get('api') or []
         system = (hist and t.get('api_system')) or SIDE_SYSTEM.format(profile=profile)
         new = [{'role': 'user', 'content': [{'type': 'text', 'text': '\n\n'.join(([] if hist else side_intro(c, t)) + [t['messages'][-1]['text']])}]}]
-        text, err, done = self.api_rounds(anthropic, client, turn, hist, new, pid, 'side-' + str(t.get('created', 0)), emit, model=API_MODELS[SIDE_MODEL], max_tokens=16000, system=system,
+        text, err, done = self.api_rounds(anthropic, client, turn, hist, new, pid, side_conv(t), emit, model=API_MODELS[SIDE_MODEL], max_tokens=16000, system=system,
                                           **({'tools': pdf_tools.TOOLS} if not hist or t.get('api_system') else {}),   # (one begun before it had them goes on without)
                                           cache_control={'type': 'ephemeral', 'ttl': '1h'})   # the paper, between follow-ups
         if not text.strip(): return text, err, {}
