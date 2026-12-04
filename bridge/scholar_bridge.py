@@ -53,7 +53,7 @@ NO_MCP = os.path.join(HOME, 'no-mcp.json')
 MODELS = {'opus': 'opus', 'sonnet': 'sonnet', 'haiku': 'haiku'}
 API_MODELS = {'opus': 'claude-opus-5-5', 'sonnet': 'claude-sonnet-5-5', 'haiku': 'claude-haiku-5-5'}
 EFFORTS = {'low', 'medium', 'high', 'xhigh', 'max'}   # anything else: the default of Claude Code or of the model
-VERSION = 12  # 2: /paper/add; 3: /topic/tag; 4: the Claude API engine (/engine); 5: copies of uploaded papers (/upload);
+VERSION = 13  # 2: /paper/add; 3: /topic/tag; 4: the Claude API engine (/engine); 5: copies of uploaded papers (/upload);
               # 6: papers to add wait in a queue (/paper/add?id=, /paper/adds), for the extension and the MCP server;
               # 7: lists (/lists: papers into or out of a list; /lists/changes; /paper/add takes lists);
               # 8: stars too (/papers/edit, the same as /lists with star; /papers/changes has both)
@@ -63,6 +63,8 @@ VERSION = 12  # 2: /paper/add; 3: /topic/tag; 4: the Claude API engine (/engine)
               # 11: Claude sees the PDF and works on it (pdf_tools.py), in both engines and in side chats; /chat says
               #     whether the PDF is here (pdf), and the page sends it whenever it isn't
               # 12: answers show pictures the tools made ([[image <id>]]: GET /chat/pic; /chat and done carry pics)
+              # 13: a review paper's supplementary PDF (an upload of its own; the page tells Claude about it): a quote
+              #     from it (supp) says so in the summaries of earlier turns
 UPLOAD_KINDS = {'pdf': 'application/pdf', 'video': 'video/mp4'}
 UPLOAD_MAX = 4 << 30   # 4 GB
 
@@ -255,7 +257,7 @@ def side_intro(c, t):
     for m in msgs[:at + 1]:
         if m.get('role') == 'user':
             if m.get('auto'): continue
-            about = ''.join(f'[about p.{q["page"]} "{q.get("text", "")}"] ' if q.get('page') else f'[about its words "{q.get("text", "")}"] ' for q in m.get('quotes') or [])
+            about = ''.join(f'[about {"supp " if q.get("supp") else ""}p.{q["page"]} "{q.get("text", "")}"] ' if q.get('page') else f'[about its words "{q.get("text", "")}"] ' for q in m.get('quotes') or [])
             lines.append('User: ' + about + (m.get('text') or ('(a figure)' if m.get('images') else '')))
         else:
             lines.append('Main chat: ' + (m.get('text') or ''))
@@ -497,7 +499,7 @@ def earlier_turns(msgs):
     for i, m in enumerate(msgs):
         if m.get('role') == 'user':
             if i + 1 >= len(msgs) or msgs[i + 1].get('role') != 'assistant': continue   # got no answer (failed or declined)
-            about = ''.join(f'[about p.{q["page"]} "{q.get("text", "")}"] ' if q.get('page') else f'[about your words "{q.get("text", "")}"] ' for q in m.get('quotes') or [])
+            about = ''.join(f'[about {"supp " if q.get("supp") else ""}p.{q["page"]} "{q.get("text", "")}"] ' if q.get('page') else f'[about your words "{q.get("text", "")}"] ' for q in m.get('quotes') or [])
             said = '(sent the papers you asked for)' if m.get('auto') else (m.get('text') or ('(a figure)' if m.get('images') else ''))
             out.append('User: ' + about + said)
         else:

@@ -980,6 +980,19 @@ body.tok-mode .tok-cues { display: block; position: absolute; inset: 0; pointer-
 .pencil-mode[data-mode="hl"]::before { transform: translateX(38px); }
 .pencil-mode[data-mode="write"]::before { transform: translateX(76px); }
 .pencil-mode svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* A paper under review with supplementary material: which PDF is on screen (SUPPLEMENTARY MATERIAL), right after the
+   title, a switch like the Pencil's (its tint slides to the one on screen; 34px tall, as the zoom group) */
+.reader-bar.has-docs .reader-title { flex: 0 1 auto; }
+.reader-bar.has-docs .reader-back { flex: none; }   /* (the title gives up its width, not Back's arrow) */
+.reader-docs { position: relative; flex: none; margin-right: auto; display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; }
+.reader-docs[hidden] { display: none; }
+.reader-docs button { position: relative; z-index: 1; height: 28px; padding: 0 10px; border: none; border-radius: 6px; background: none; color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: color 0.15s; }
+.reader-docs button:hover { color: var(--text); }
+.reader-docs button[aria-pressed="true"] { color: var(--accent); }
+.reader-docs::before { content: ''; position: absolute; top: 2px; left: 0; width: var(--w, 0); height: 28px; border-radius: 6px; background: rgba(251,177,60,0.14); transform: translateX(var(--x, 0)); transition: transform var(--t-slow) var(--ease), width var(--t-slow) var(--ease); }
+.reader-docs.fresh::before { transition: none; }
+.reader-docs .rd-short { display: none; }
+@media (prefers-reduced-motion: reduce) { .reader-docs::before { transition: none; } }
 
 .inkLayer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
 .inkLayer path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -1091,6 +1104,9 @@ body.tok-mode .tok-cues { display: block; position: absolute; inset: 0; pointer-
   /* a phone: pinch zooms and there's no Pencil, so the bar keeps just what earns its place, and the title fits */
   .reader-back span, .reader-pageno, .reader-zoom, .reader-zen-btn, .rt-draw-btn { display: none; }
   .reader-title { font-size: 14px; }
+  .reader-docs .rd-long { display: none; }
+  .reader-docs .rd-short { display: inline; }
+  .reader-docs button { padding: 0 8px; }
   .reader-btn.reader-text { font-size: 12px; padding: 0 8px; white-space: nowrap; }
   .reader-tools, .rt-group { flex: none; gap: 4px; }
   .rt-group + .rt-group::before, .rt-more-wrap::before { display: none; }
@@ -1436,7 +1452,7 @@ html:not(.no-hover) .rp-notes-edit .math-pill:hover { background: rgba(255,255,2
 .rp-vid-dur { flex: none; white-space: nowrap; }
 .rp-vid-bar .rp-text-btn { margin-left: auto; flex: none; }
 .rp-vid-msg { font-size: 12.5px; color: var(--text-muted); padding: 14px 4px 6px; line-height: 1.5; }
-.reader.vid-drop .reader-split { outline: 2px dashed var(--accent); outline-offset: -6px; }
+.reader.file-drop .reader-split { outline: 2px dashed var(--accent); outline-offset: -6px; }
 .rp-text-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .reader-panel { position: relative; }
 .chat-hist { position: absolute; right: 10px; z-index: 20; width: min(320px, calc(100% - 20px)); max-height: 60%; overflow: auto; background: #1d1d20; border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.55); padding: 4px; animation: ui-pop 0.16s ease-out; }
@@ -2503,14 +2519,14 @@ body.tok-mode .tok-bar { flex-wrap: wrap; row-gap: 8px; }
    a trackpad reports hover support, yet taps still leave hover stuck. Hovering then changes nothing; a press gives
    brief feedback instead; selected tools keep their look. */
 html.no-hover .sel-icon:not(.on):hover, html.no-hover .ink-bar .ink-size:not(.on):hover, html.no-hover .reader-btn:hover, html.no-hover .rp-icon-btn:hover, html.no-hover .rp-text-btn:hover { background: none; }
-html.no-hover .sel-icon:not(.on):hover, html.no-hover .pencil-mode button[aria-pressed="false"]:hover, html.no-hover .reader-btn:hover, html.no-hover .rp-icon-btn:hover, html.no-hover .rp-text-btn:hover { color: var(--text-secondary); }
+html.no-hover .sel-icon:not(.on):hover, html.no-hover .pencil-mode button[aria-pressed="false"]:hover, html.no-hover .reader-docs button[aria-pressed="false"]:hover, html.no-hover .reader-btn:hover, html.no-hover .rp-icon-btn:hover, html.no-hover .rp-text-btn:hover { color: var(--text-secondary); }
 html.no-hover .sel-dot:not(.on):hover { transform: none; border-color: transparent; }
 /* a tapped list row doesn't open its actions or stay lit (it opens the paper; Back finds it as it was) */
 html.no-hover .lp-row:hover, html.no-hover .lp-row:focus-within { background: none; }
 html.no-hover .lp-row:hover .lp-h { color: #ececef; }
 html.no-hover .lp-row .lp-more:not(:has(.p-detail-panel.open)) { grid-template-rows: 0fr; opacity: 0; }
 html.no-hover .lp-rail-item:hover:not(.on) { background: none; color: var(--text-secondary); }
-html.no-hover .sel-icon:active, html.no-hover .sel-dot:active, html.no-hover .ink-bar .ink-size:active, html.no-hover .pencil-mode button:active, html.no-hover .reader-btn:active, html.no-hover .rp-icon-btn:active, html.no-hover .rp-text-btn:active { transform: scale(0.88); transition-duration: 0.06s; }
+html.no-hover .sel-icon:active, html.no-hover .sel-dot:active, html.no-hover .ink-bar .ink-size:active, html.no-hover .pencil-mode button:active, html.no-hover .reader-docs button:active, html.no-hover .reader-btn:active, html.no-hover .rp-icon-btn:active, html.no-hover .rp-text-btn:active { transform: scale(0.88); transition-duration: 0.06s; }
 html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.on):active, html.no-hover .reader-btn:active, html.no-hover .rp-icon-btn:active, html.no-hover .rp-text-btn:active { background: rgba(255,255,255,0.08); }
 @media (pointer: coarse) {
   /* fingers need ~36px: chips, toggles and small action buttons grow on touch screens only (desktop keeps its density) */
@@ -2750,6 +2766,7 @@ html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.o
   <div class="reader-bar">
     <button class="reader-btn reader-back" onclick="closeReader()" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg><span>Back</span></button>
     <div class="reader-title" id="readerTitle"></div>
+    <div class="reader-docs" id="readerDocs" role="group" aria-label="Which PDF" hidden><button data-doc="paper" aria-pressed="true" onclick="readerShowDoc('paper')" title="The paper (p)">Paper</button><button data-doc="supp" aria-pressed="false" onclick="readerShowDoc('supp')" title="Its supplementary material (p)"><span class="rd-long">Supplementary</span><span class="rd-short">Supp.</span></button></div>
     <div class="reader-tools" id="readerTools">
       <span class="rt-group rt-view">
         <span class="reader-pageno" id="readerPageNo"></span>
@@ -2771,6 +2788,8 @@ html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.o
           <button class="reader-dl" id="readerDl" role="menuitem" data-off="" hidden onclick="toggleReaderMenu(false); offToggle(this.dataset.off)"></button>
           <button id="readerSave" role="menuitem" hidden onclick="toggleReaderMenu(false); savePdfFile()"></button>
           <button class="reader-change" role="menuitem" onclick="toggleReaderMenu(false); openPdfChange()">Use a different PDF…</button>
+          <button id="readerSuppAdd" role="menuitem" hidden onclick="toggleReaderMenu(false); pickSupp()">Add a supplementary PDF…</button>
+          <button id="readerSuppDel" role="menuitem" hidden onclick="toggleReaderMenu(false); removeSupp()">Remove the supplementary PDF</button>
           <button id="readerVidAdd" role="menuitem" hidden onclick="toggleReaderMenu(false); pickVideo()">Add a video…</button>
           <button id="readerVidDel" role="menuitem" hidden onclick="toggleReaderMenu(false); removeVideo()">Remove the video</button>
           <a id="readerExternal" role="menuitem" target="_blank" rel="noopener" onclick="toggleReaderMenu(false)">Open the PDF in a new tab <span aria-hidden="true">&#8599;</span></a>
@@ -2875,6 +2894,7 @@ html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.o
         <dt class="owner-only"><kbd>w</kbd></dt><dd class="owner-only">Write on the page with the mouse (or the Pencil), or stop; <kbd>&#8984;</kbd> <kbd>z</kbd> undoes a stroke</dd>
         <dt><kbd>d</kbd></dt><dd>Dark pages</dd>
         <dt><kbd>f</kbd></dt><dd>Full screen</dd>
+        <dt class="owner-only"><kbd>p</kbd></dt><dd class="owner-only">A paper you&rsquo;re reviewing that has a supplementary PDF: switch between the two</dd>
         <dt class="owner-only"><kbd>&#8984;</kbd> <kbd>Enter</kbd></dt><dd class="owner-only">Save the note or comment you&rsquo;re writing</dd>
         <dt class="owner-only"><kbd>[[</kbd></dt><dd class="owner-only">In a note: cite one of your highlights</dd>
         <dt class="owner-only"><kbd>Enter</kbd></dt><dd class="owner-only">On a list item (-, 1., a. or a)): the next item; on an empty one, out a level, or the list ends (in chat: <kbd>Shift</kbd> <kbd>Enter</kbd>)</dd>
@@ -6048,9 +6068,9 @@ function libBodyHTML(papers, key) {
 }
 /* A PDF you uploaded: it opens straight in the reader (there's no paper page for it) */
 function uploadRowHTML(p) {
-  const ka = escAttr(p.id), ix = Vault.index && Vault.index.papers[p.id];
-  const added = (_uploads[p.id].added || '').slice(0, 10);
-  const counts = ix ? [ix.g && `${ix.g} note${ix.g === 1 ? '' : 's'}`, ix.h && `${ix.h} highlight${ix.h === 1 ? '' : 's'}`, ix.c && `${ix.c} comment${ix.c === 1 ? '' : 's'}`, ix.d && 'handwriting'].filter(Boolean).join(' · ') : '';
+  const ka = escAttr(p.id), ixs = [p.id, suppOf(p.id)].map(id => id && Vault.index && Vault.index.papers[id]).filter(Boolean);   // (and its supplementary's)
+  const added = (_uploads[p.id].added || '').slice(0, 10), n = k => ixs.reduce((t, x) => t + (x[k] || 0), 0), g = n('g'), h = n('h'), c = n('c');
+  const counts = [g && `${g} note${g === 1 ? '' : 's'}`, h && `${h} highlight${h === 1 ? '' : 's'}`, c && `${c} comment${c === 1 ? '' : 's'}`, ixs.some(x => x.d) && 'handwriting'].filter(Boolean).join(' · ');
   return `<article class="topic-item top-row" tabindex="0" data-upload="${ka}" onclick="openReader('${ka}')">
     <div class="tr-main">
       <div class="tr-headline">${esc(p.title)}</div>
@@ -7708,13 +7728,15 @@ function uploadById(id) {
   if (!isOwner()) return null;   // papers under review are yours alone
   const u = _uploads[id];
   if (!u || u.deleted) return null;
+  const main = u.of ? _uploads[u.of] : u;   // a supplementary (SUPPLEMENTARY MATERIAL) goes by its paper's title, and goes with it
+  if (!main || main.deleted) return null;
   let p = _uploadObjs.get(id);
   if (!p) { p = { id, uploaded: true }; _uploadObjs.set(id, p); }
-  return Object.assign(p, { title: u.title || 'Untitled PDF', authors: '', date_found: (u.added || '').slice(0, 10), venue: '', url: '' });
+  return Object.assign(p, { title: main.title || 'Untitled PDF', authors: '', date_found: (main.added || '').slice(0, 10), venue: '', url: '' }, u.of ? { of: u.of } : {});
 }
-function uploadedPapers() {
+function uploadedPapers() {   // the papers in To review (their supplementaries go with them)
   if (!isOwner()) return [];
-  return Object.keys(_uploads).map(uploadById).filter(Boolean).sort((a, b) => (_uploads[b.id].added || '').localeCompare(_uploads[a.id].added || ''));
+  return Object.keys(_uploads).filter(id => !_uploads[id].of).map(uploadById).filter(Boolean).sort((a, b) => (_uploads[b.id].added || '').localeCompare(_uploads[a.id].added || ''));
 }
 function findPaper(id) { return allPapers.find(x => x.id === id) || _hiddenPapers.find(x => x.id === id) || uploadById(id); }
 function mergeUploads(a, b) {
@@ -7731,6 +7753,7 @@ function saveUploads() {
   storeUploads();
   if (Vault.key && Vault.index) { Vault.index.uploads = mergeUploads(Vault.index.uploads, _uploads); nfSave('_index.json', Vault.index).catch(() => {}); }
   if (currentTab === 'library') renderLibrary();
+  if (_reader.paper && _reader.paper.uploaded) paintReaderDocs();   // a supplementary added or removed
 }
 /* The encrypted index changed (unlocked, or synced from another device): take in its records, give it ours */
 function syncUploadsWithIndex() {
@@ -7742,7 +7765,8 @@ function syncUploadsWithIndex() {
     if (isOwner() && macPaired()) setTimeout(() => macPullAll().catch(() => {}), 1500);   // their files follow, from the Mac
     const rp = _reader.paper;
     if (rp && rp.uploaded && document.getElementById('reader').classList.contains('open')) {
-      if (uploadById(rp.id)) document.getElementById('readerTitle').textContent = rp.title;
+      if (uploadById(rp.id)) { document.getElementById('readerTitle').textContent = rp.title; paintReaderDocs(); }   // (its supplementary may have come or gone)
+      else if (rp.of && uploadById(rp.of)) location.replace(location.pathname + location.search + '#read/' + encodeURIComponent(rp.of));   // its supplementary, removed on another device: the paper
       else closeReader();   // removed on another device
     }
   }
@@ -7784,7 +7808,7 @@ async function uploadPdf(file) {
     title = await guessPdfTitle(doc);
   } catch (e) { toastError(pdfErrorText(e)); return; }
   finally { if (doc) doc.destroy(); }
-  const id = 'up-' + [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(16).padStart(2, '0')).join('');   // random: nothing about the paper shows in file names
+  const id = newUploadId();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // ask the browser not to clear it
   try { await localPdfPut(id, file); } catch (e) { toastError("Couldn't keep the PDF in this browser (storage full or blocked)."); return; }
   const now = new Date().toISOString();
@@ -7835,9 +7859,11 @@ async function renameUpload(id) {
 async function removeUpload(id) {
   const u = _uploads[id];
   if (!u || u.deleted) return;
-  const ok = await showConfirm(`Remove “${shortQuote(u.title, 60)}”?`, 'Its PDF, your notes on it and its chats with Claude are deleted.', 'Remove', true);
+  const sid = suppOf(id);
+  const ok = await showConfirm(`Remove “${shortQuote(u.title, 60)}”?`, `Its PDF${sid ? ', its supplementary' : ''}, your notes on ${sid ? 'them' : 'it'} and its chats with Claude are deleted.`, 'Remove', true);
   if (!ok) return;
   _uploads[id] = { deleted: true, updated: new Date().toISOString() };
+  if (sid) forgetSupp(sid, id);
   saveUploads();
   localPdfDel(id).catch(() => {});
   videoDel(id);
@@ -7884,18 +7910,19 @@ function videoPipSupported(v) { return !!(v && ((document.pictureInPictureEnable
 function videoFloating(v) { return !!v && (document.pictureInPictureElement === v || v.webkitPresentationMode === 'picture-in-picture'); }
 /* The paper the reader opened: its video, from this browser (or the offer to add it, when another device has it) */
 async function videoFor(p, fresh, again) {
+  p = mainPaper(p) || p;   // on its supplementary, the paper's video plays on
   if (!fresh && !again && _vid.id === p.id && _vid.box) return;
   videoClose();
   if (!p.uploaded) return;
   const token = ++_vid.token;
   let file = fresh || await videoGet(p.id);
   const rec = (_uploads[p.id] || {}).video;
-  if (token !== _vid.token || !_reader.paper || _reader.paper.id !== p.id) return;   // another paper opened meanwhile
+  if (token !== _vid.token || readerMainId() !== p.id) return;   // another paper opened meanwhile
   if (!file && !rec) return;
   if (!file) {   // this browser doesn't have it (wiped, or another device): from the Mac
     videoNote(p, `${ICON_FILM}<span class="rp-vid-name">${esc(rec.name || 'The video')}</span><span class="rp-vid-dur">· getting it from your Mac…</span>`);
     file = await macRestore(p.id, 'video');
-    if (token !== _vid.token || !_reader.paper || _reader.paper.id !== p.id) return;
+    if (token !== _vid.token || readerMainId() !== p.id) return;
     if (_vid.box) _vid.box.remove();
     _vid.box = null;
   }
@@ -7978,7 +8005,7 @@ function pickVideo() {
 }
 /* It plays at once from the file; keeping it in this browser (it can be large) finishes behind */
 async function addVideo(file) {
-  const p = _reader.paper;
+  const p = readerMain();
   if (!p || !p.uploaded || !_uploads[p.id]) return;
   if (!/^video\//.test(file.type) && !/\.(mp4|m4v|mov|webm|mkv|avi|ogv)$/i.test(file.name)) { toast('That isn’t a video file'); return; }
   setVideoHidden(p.id, false);
@@ -7997,7 +8024,7 @@ async function addVideo(file) {
   else toastError('Couldn’t keep the video in this browser or on your Mac. It plays until you leave the paper.');
 }
 async function removeVideo() {
-  const p = _reader.paper;
+  const p = readerMain();
   if (!p || !p.uploaded) return;
   const ok = await showConfirm('Remove the video?', 'It’s deleted from this browser and from your Mac. The paper and your notes stay.', 'Remove', true);
   if (!ok) return;
@@ -8010,25 +8037,129 @@ async function removeVideo() {
 }
 /* The reader's ⋯ menu: Add (or Replace) and Remove, for papers in To review */
 function videoMenuPaint() {
-  const p = _reader.paper, up = !!(p && p.uploaded), has = up && _vid.id === p.id && !!videoEl();
+  const p = readerMain(), up = !!(p && p.uploaded), has = up && _vid.id === p.id && !!videoEl();
   const add = document.getElementById('readerVidAdd'), del = document.getElementById('readerVidDel');
   add.hidden = !up; add.textContent = has ? 'Replace the video…' : 'Add a video…';
   del.hidden = !has;
 }
-/* Dropping a video on the reader of a paper in To review adds it */
+/* Dropping a file on the reader of a paper in To review: a video becomes its video, a PDF its supplementary
+   (not over the PDF picker, which takes a dropped PDF as the paper's own) */
 (() => {
   const r = document.getElementById('reader');
-  const isVideo = e => _reader.paper && _reader.paper.uploaded && [...(e.dataTransfer && e.dataTransfer.items || [])].some(i => i.kind === 'file' && /^video\//.test(i.type));
-  r.addEventListener('dragover', e => { if (isVideo(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; r.classList.add('vid-drop'); } });
-  r.addEventListener('dragleave', e => { if (!r.contains(e.relatedTarget)) r.classList.remove('vid-drop'); });
+  const kind = e => {
+    const p = readerMain();
+    if (!p || !p.uploaded || (e.target.closest && e.target.closest('.pdf-picker'))) return '';
+    const it = [...(e.dataTransfer && e.dataTransfer.items || [])].find(i => i.kind === 'file');
+    return !it ? '' : /^video\//.test(it.type) ? 'video' : it.type === 'application/pdf' ? 'pdf' : '';
+  };
+  r.addEventListener('dragover', e => { const k = kind(e); r.classList.toggle('file-drop', !!k); if (k) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+  r.addEventListener('dragleave', e => { if (!r.contains(e.relatedTarget)) r.classList.remove('file-drop'); });
   r.addEventListener('drop', e => {
-    r.classList.remove('vid-drop');
-    if (!isVideo(e)) return;
+    r.classList.remove('file-drop');
+    const k = kind(e);
+    if (!k || e.defaultPrevented) return;
     e.preventDefault();
-    const f = [...e.dataTransfer.files].find(f => /^video\//.test(f.type));
-    if (f) addVideo(f);
+    const f = [...e.dataTransfer.files].find(f => k === 'video' ? /^video\//.test(f.type) : f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+    if (f) (k === 'video' ? addVideo : addSupp)(f);
   });
 })();
+
+/* ===== SUPPLEMENTARY MATERIAL (a review paper's second PDF) =====
+   A paper in To review can have a supplementary PDF. It's a record of its own in _uploads ({ of: the paper's id, name,
+   fp, size, added, updated }, with a random id like the paper's), so its PDF is kept in this browser, copied to the Mac
+   and fetched back exactly as the paper's is (A COPY ON THE MAC), and the highlights, comments and ink on it are its own
+   (annotations/<its id>.json): they sit on its pages. The reader shows one PDF at a time, with a Paper | Supplementary
+   switch in its bar (#readerDocs, or p): the address is the PDF's own (#read/<id>), replaced rather than added to, so
+   Back still leaves the reader, and each PDF keeps its own place. Everything else is the paper's: To review lists the
+   paper alone, Chat is its one conversation (Claude is given both PDFs and told which is on screen; its citations of
+   the supplementary, [[supp p.N "words"]], are pills that switch to it), Notes shows the PDF on screen, and the video
+   plays on. */
+function suppOf(id) {   // the paper's supplementary (its id), if it has one
+  let best = null;
+  for (const [k, u] of Object.entries(_uploads)) if (u.of === id && !u.deleted && (!best || (u.added || '') > (_uploads[best].added || ''))) best = k;
+  return best;   // (two, added on two devices before they synced: the newer)
+}
+function mainPaper(p) { return p && p.of ? uploadById(p.of) : p; }   // the paper a supplementary belongs to (or the paper itself)
+function readerMain() { return mainPaper(_reader.paper); }
+function readerMainId() { const m = readerMain(); return m ? m.id : null; }
+function onSupp() { return !!(_reader.paper && _reader.paper.of); }
+function readerSupp() { const m = readerMain(); return m && m.uploaded ? suppOf(m.id) : null; }
+function newUploadId() { return 'up-' + [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(16).padStart(2, '0')).join(''); }   // random: nothing about the paper shows in file names
+/* The switch: shown only when there's a supplementary; its tint slides to the PDF on screen */
+function paintReaderDocs() {
+  const box = document.getElementById('readerDocs'), sid = readerSupp();
+  const was = !box.hidden;
+  box.hidden = !sid; box.parentElement.classList.toggle('has-docs', !!sid);
+  if (!sid) return;
+  const on = onSupp() ? 'supp' : 'paper', b = box.querySelector(`[data-doc="${on}"]`);
+  box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  box.classList.toggle('fresh', !was);   // appearing: the tint is simply there
+  box.style.setProperty('--x', b.offsetLeft + 'px'); box.style.setProperty('--w', b.offsetWidth + 'px');
+  if (!was) requestAnimationFrame(() => box.classList.remove('fresh'));
+}
+window.addEventListener('resize', () => { if (!document.getElementById('readerDocs').hidden) paintReaderDocs(); });   // (its labels shorten on a phone)
+/* The paper or its supplementary, in the reader that's open. What's open over the page (a note being written, a comment's
+   card, a selection) is settled first, as leaving the paper would. */
+async function readerShowDoc(which) {
+  const p = readerMain(), id = !p ? null : which === 'supp' ? suppOf(p.id) : p.id;
+  if (!id || _reader.paper.id === id || pdfModalOpen()) return;   // (not from under the Change PDF dialog: closing it is a step back)
+  await finishNotesEdit();
+  await closeAnnoCard(); closeAskBox(true); hideSelBar(); closeCiteDD(); endAdjust(true);
+  location.replace(location.pathname + location.search + '#read/' + encodeURIComponent(id) + (/\/notes$/.test(location.hash) ? '/notes' : ''));   // same document: a bare '#...' would resolve against <base>
+}
+function pickSupp() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'application/pdf,.pdf';
+  inp.onchange = () => { if (inp.files[0]) addSupp(inp.files[0]); };
+  inp.click();
+}
+async function addSupp(file) {
+  const p = readerMain();
+  if (!p || !p.uploaded || !_uploads[p.id]) return;
+  if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) { toast('That isn’t a PDF'); return; }
+  let fp = '';
+  try {
+    const lib = await loadPdfJs(), doc = await lib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false, verbosity: 0 }).promise;
+    fp = (doc.fingerprints || [])[0] || ''; doc.destroy();
+  } catch (e) { toastError(pdfErrorText(e)); return; }
+  if (fp && fp === _uploads[p.id].fp) { toast('That’s the paper’s own PDF'); return; }
+  const had = suppOf(p.id);
+  if (had && !await showConfirm('Replace the supplementary PDF?', 'Your highlights and comments on it stay with it.', 'Replace')) return;
+  const id = had || newUploadId(), now = new Date().toISOString();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});   // ask the browser not to clear it
+  try { await localPdfPut(id, file); } catch (e) { toastError('Couldn’t keep the PDF in this browser (storage full or blocked).'); return; }
+  _uploads[id] = { ...(had ? _uploads[id] : { added: now }), of: p.id, name: file.name, fp, size: file.size, updated: now };
+  saveUploads();
+  const toMac = macKeep(id, 'pdf', file);
+  if (_reader.paper.id === id) await loadIntoReader(_reader.paper, { data: await file.arrayBuffer() }, true);   // replaced the one on screen
+  else await readerShowDoc('supp');
+  const what = had ? 'Supplementary replaced' : 'Supplementary added';
+  toast((await toMac) ? `${what}: kept in this browser, with a copy on your Mac` : `${what}: kept in this browser only (your Mac couldn’t be reached for a copy)`, null, { duration: 5000 });
+}
+/* Its record goes (a tombstone, so a sync can't bring it back), with its PDF here and on the Mac, and its notes */
+function forgetSupp(sid, of) {
+  _uploads[sid] = { deleted: true, of, updated: new Date().toISOString() };
+  localPdfDel(sid).catch(() => {});
+  clearPaperNotes(sid).catch(() => {});
+  if (Chat.token) bridgeFetch('/paper/forget', { method: 'POST', body: JSON.stringify({ paper: sid }) }).catch(() => {});
+}
+async function removeSupp() {
+  const p = readerMain(), sid = readerSupp();
+  if (!sid) return;
+  const ok = await showConfirm('Remove the supplementary PDF?', 'It’s deleted from this browser and from your Mac, with your highlights and comments on it. The paper, its notes and its chats stay.', 'Remove', true);
+  if (!ok) return;
+  if (onSupp()) await readerShowDoc('paper');
+  forgetSupp(sid, p.id);
+  saveUploads();
+  toast('Supplementary removed');
+}
+/* The reader's ⋯ menu: Add (or Replace) and Remove, for papers in To review */
+function suppMenuPaint() {
+  const p = readerMain(), up = !!(p && p.uploaded), has = !!readerSupp();
+  const add = document.getElementById('readerSuppAdd'), del = document.getElementById('readerSuppDel');
+  add.hidden = !up || onSupp(); add.textContent = has ? 'Replace the supplementary PDF…' : 'Add a supplementary PDF…';   // (on it, Use a different PDF… replaces it)
+  del.hidden = !has;
+}
 
 /* ===== A COPY ON THE MAC (uploaded papers' PDFs and videos) =====
    A browser can wipe a site's storage on its own (Arc does when the disk runs low: it took every uploaded PDF on
@@ -8062,6 +8193,7 @@ async function macKeep(id, kind, file) {
   try {
     const r = await bridgeFetch(`/upload?paper=${encodeURIComponent(id)}&kind=${kind}&name=${encodeURIComponent(file.name || '')}`,
       { method: 'POST', body: file, headers: { 'content-type': 'application/octet-stream', 'x-file-type': file.type || '' } });
+    if (r.ok && _mac.kept) (_mac.kept[id] = _mac.kept[id] || {})[kind] = { name: file.name || '', size: file.size };
     return r.ok;
   } catch (e) { return false; }
   finally { _mac.sending.delete(key); }
@@ -8174,7 +8306,7 @@ async function macBackupAll() {
   for (const id of Object.keys(_uploads)) {
     if (_uploads[id].deleted) continue;
     const has = kept[id] || {};
-    if (!has.pdf) { const f = await localPdfGet(id); if (f) await macKeep(id, 'pdf', f instanceof File ? f : new File([f], (_uploads[id].title || 'paper') + '.pdf', { type: 'application/pdf' })); }
+    if (!has.pdf) { const f = await localPdfGet(id); if (f) await macKeep(id, 'pdf', f instanceof File ? f : new File([f], _uploads[id].name || (_uploads[id].title || 'paper') + '.pdf', { type: 'application/pdf' })); }
     if (!has.video && _uploads[id].video) { const f = await videoGet(id); if (f) await macKeep(id, 'video', f); }
   }
   _mac.backedUp = true;
@@ -8312,17 +8444,22 @@ function hideReader() {
 async function showReader(id) {
   const p = findPaper(id);
   if (!p) { location.hash = '#all'; return; }
-  noteRecentRead(p.id);
+  noteRecentRead((mainPaper(p) || p).id);   // (a supplementary: its paper)
   const el = document.getElementById('reader');
+  // the paper's supplementary, or back (SUPPLEMENTARY MATERIAL): the reader stays as it is around the other PDF
+  const switching = el.classList.contains('open') && !_reader.leaveClear && !!_reader.paper && _reader.paper !== p && mainPaper(_reader.paper) === mainPaper(p);
   if (_reader.paper !== p) { _rnFilter = { colors: new Set(), comments: false, notes: false, q: '' }; endAdjust(true); endDraft('discard'); endInk(); }
   _reader.paper = p;
+  paintReaderDocs();
   videoFor(p);
-  clearTimeout(_reader.panelT); el.classList.remove('panel-leaving');
-  el.classList.toggle('panel-open', isOwner() && window.innerWidth >= 1024);   // notes beside the paper by default; on a phone or an upright iPad the paper needs the width (Notes opens it)
-  document.getElementById('readerNotesBtn').setAttribute('aria-pressed', el.classList.contains('panel-open') ? 'true' : 'false'); _reader.zoom = 'fit';
+  if (!switching) {
+    clearTimeout(_reader.panelT); el.classList.remove('panel-leaving');
+    el.classList.toggle('panel-open', isOwner() && window.innerWidth >= 1024);   // notes beside the paper by default; on a phone or an upright iPad the paper needs the width (Notes opens it)
+    document.getElementById('readerNotesBtn').setAttribute('aria-pressed', el.classList.contains('panel-open') ? 'true' : 'false'); _reader.zoom = 'fit';
+  }
   if (_reader.leaveClear) _reader.leaveClear();   // reopened while fading out: finish that at once
   el.classList.add('open'); el.classList.toggle('dark', readerDark());
-  document.getElementById('readerBody').focus({ preventScroll: true });   // arrow keys, Space and PageDown scroll the paper
+  if (!switching || !document.activeElement || !document.activeElement.closest('#readerDocs')) document.getElementById('readerBody').focus({ preventScroll: true });   // arrow keys, Space and PageDown scroll the paper (switched from the Paper | Supplementary switch: it keeps the focus)
   document.getElementById('readerDarkBtn').setAttribute('aria-pressed', readerDark() ? 'true' : 'false');
   document.getElementById('readerTitle').textContent = p.title || '';
   if (!_rn || _rn.id !== p.id) { _rn = null; _rnLoadP = null; setRnState(vaultSupported() ? 'loading' : 'ready'); }   // loader now; loading starts after the PDF
@@ -8720,7 +8857,7 @@ function continueReadingList(dbOnly, everything) {
     if (!e || e.done || !(e.pos >= 2)) return;
     if (!everything && !(Date.parse(e.at || '') >= since)) return;
     const p = findPaper(id);
-    if (!p || (p.uploaded ? dbOnly : readSet.has(paperKey(p)) || isHiddenRow(p))) return;
+    if (!p || p.of || (p.uploaded ? dbOnly : readSet.has(paperKey(p)) || isHiddenRow(p))) return;   // (a supplementary: its paper is the one listed)
     out.push({ p, e });
   });
   return out.sort((a, b) => (b.e.at || '').localeCompare(a.e.at || ''));
@@ -8940,7 +9077,7 @@ async function readerZoom(dir) {
 function toggleReaderMenu(force) {
   const m = document.getElementById('readerMenu'), b = document.getElementById('readerMore');
   const open = typeof force === 'boolean' ? force : !m.classList.contains('open');
-  if (open) { offPaint(document.getElementById('readerDl').dataset.off); videoMenuPaint(); savePdfPaint(); popIn(m); }
+  if (open) { offPaint(document.getElementById('readerDl').dataset.off); suppMenuPaint(); videoMenuPaint(); savePdfPaint(); popIn(m); }
   else { if (m.contains(document.activeElement)) b.focus({ preventScroll: true }); fadeAway(m); }   // (it fades: focus would be lost when it's gone)
   b.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
@@ -9031,6 +9168,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'w' && isOwner() && canDraw() && _reader.doc) { e.preventDefault(); toggleInk(); }
   else if (e.key === 'n' && isOwner() && !document.getElementById('reader').classList.contains('no-doc')) { e.preventDefault(); toggleReaderPanel(); }
   else if (e.key === 'd' && !document.getElementById('reader').classList.contains('no-doc')) { e.preventDefault(); toggleReaderDark(); }
+  else if (e.key === 'p' && isOwner() && readerSupp()) { e.preventDefault(); readerShowDoc(onSupp() ? 'paper' : 'supp'); }
   else if (e.key === 'f') { e.preventDefault(); if (document.getElementById('reader').classList.contains('zen')) exitZen(); else enterZen(); }
 });
 
@@ -11165,7 +11303,7 @@ function savePanelLayout() { try { localStorage.setItem(PANEL_LAYOUT_KEY, JSON.s
 function applyPanelLayout() {
   const panel = document.getElementById('readerPanel'), mode = panelMode();
   panel.dataset.layout = mode; panel.dataset.first = panelFirst();
-  const chat = document.getElementById('chatRoot'), live = chat && _reader.paper && chat.dataset.paper === _reader.paper.id;
+  const chat = document.getElementById('chatRoot'), live = chat && !!readerMainId() && chat.dataset.paper === readerMainId();
   panel.dataset.active = readerPhone() && !live ? 'notes' : _panelTab;   // a phone has only Notes, even if a wider window was left on Chat (one still open as it narrows stays)
   panel.style.setProperty('--rp-split', (Math.min(0.8, Math.max(0.2, PanelLayout.split || 0.5)) * 100).toFixed(1) + '%');
 }
@@ -11369,7 +11507,7 @@ function renderNotesPane() {
   if (!panel || !document.getElementById('reader').classList.contains('panel-open')) return;
   applyPanelLayout();
   if (notesBehindChat()) { renderChatPanel(); return; }
-  if (chatShown()) { const cr = document.getElementById('chatRoot'); if (!cr || cr.dataset.paper !== (_reader.paper && _reader.paper.id)) chatOpen(); }   // docked beside the notes: it opens with them, for this paper
+  if (chatShown()) { const cr = document.getElementById('chatRoot'); if (!cr || cr.dataset.paper !== readerMainId()) chatOpen(); }   // docked beside the notes: it opens with them, for this paper
   const head = `<div class="rp-head">${paneHeadStart('notes')}<span class="grow"></span>${Vault.key ? `<button class="rp-icon-btn" onclick="lockNotes()" title="Lock notes (forget the key on this device)" aria-label="Lock notes">${ICON_LOCK}</button>` : ''}${paneClose('notes')}</div>`;
   if (!vaultSupported()) {
     const alt = 'http://scholar.localhost' + location.pathname + location.hash;
@@ -11970,19 +12108,19 @@ async function chatRefresh() {
 async function chatOpen(focus) {
   if (Chat.status === 'elsewhere') return renderChatPanel(true);
   if (Chat.status === 'unknown' || Chat.status === 'offline') { await bridgeCheck(); }
-  if (Chat.status === 'ready' && _reader.paper && Chat.loadedFor !== _reader.paper.id) await chatLoad();
+  if (Chat.status === 'ready' && readerMainId() && Chat.loadedFor !== readerMainId()) await chatLoad();
   if (Chat.status === 'ready') syncLibrary();
   renderChatPanel(true);
   if (focus) setTimeout(() => { const i = document.getElementById('chatInput'); if (i) i.focus(); }, 0);
 }
 async function chatLoad() {
-  const pid = _reader.paper.id;
+  const pid = readerMainId();
   try {
     const [r, hr] = await Promise.all([bridgeFetch('/chat?paper=' + encodeURIComponent(pid)), bridgeFetch('/chats?paper=' + encodeURIComponent(pid)).catch(() => null)]);
     if (r.status === 401) { saveBridgeToken(''); Chat.status = 'unpaired'; return; }
     const j = await r.json();
     Chat.history = hr && hr.ok ? (await hr.json()).chats || [] : [];
-    if (!_reader.paper || _reader.paper.id !== pid) return;
+    if (readerMainId() !== pid) return;
     chatDraft();   // a draft belongs to its paper
     if (Chat.pid !== pid) { Chat.sideOpen = new Set(); Chat.sideDrafts = {}; }   // (the same paper reloaded keeps what was unfolded)
     // a new chat has no id on the Mac until its first message: it keeps the one made up here
@@ -12032,7 +12170,7 @@ function renderChatPane(force) {
   const panel = document.getElementById('chatPane');
   if (!panel || !document.getElementById('reader').classList.contains('panel-open') || !chatShown()) return;
   applyPanelLayout();
-  const pid = (_reader.paper && _reader.paper.id) || '';
+  const pid = readerMainId() || '';
   const root = document.getElementById('chatRoot');
   if (!force && root && root.dataset.paper === pid && root.dataset.status === Chat.status) return;
   const input = document.getElementById('chatInput'); if (input) Chat.draftText = input.value;
@@ -12103,18 +12241,18 @@ function chatEffort(e) { Chat.effort = e; try { e ? localStorage.setItem('chat_e
    reached the Mac, so it's kept with it. False: it can't be left (an older bridge), or you've gone to another paper. */
 async function chatLeave() {
   if (Chat.running && !chatsApart()) { toast('Claude is still answering. Stop it first.'); return false; }
-  const turn = _chatTurns.get(Chat.conv), pid = _reader.paper.id;
+  const turn = _chatTurns.get(Chat.conv), pid = readerMainId();
   if (turn && !turn.accepted) {
     const b = document.getElementById('chatNewBtn'); if (b) b.disabled = true;
     await turn.sent;
     if (b) b.disabled = false;
   }
-  return !!_reader.paper && _reader.paper.id === pid;
+  return readerMainId() === pid;
 }
 async function chatNew() {
   if (Chat.messages.length) {
     if (!await chatLeave()) return;
-    try { await bridgeFetch('/chat/new', { method: 'POST', body: JSON.stringify({ paper: _reader.paper.id }) }); } catch (e) {}
+    try { await bridgeFetch('/chat/new', { method: 'POST', body: JSON.stringify({ paper: readerMainId() }) }); } catch (e) {}
     Chat.conv = ''; Chat.loadedFor = null; await chatOpen(true);   // reloads the list too: the chat you left is now in History
     return;
   }
@@ -12160,7 +12298,7 @@ async function chatSwitch(id) {
   closeChatHist();
   if (!await chatLeave()) return;
   try {
-    const r = await bridgeFetch('/chat/switch', { method: 'POST', body: JSON.stringify({ paper: _reader.paper.id, id }) });
+    const r = await bridgeFetch('/chat/switch', { method: 'POST', body: JSON.stringify({ paper: readerMainId(), id }) });
     if (!r.ok) throw new Error();
   } catch (e) { toastError('Couldn\u2019t open that chat'); return; }
   Chat.conv = ''; Chat.loadedFor = null; chatOpen(true);
@@ -12221,7 +12359,7 @@ async function renderChatMessages(mode) {
 }
 function chatMsgHTML(m, i) {
   if (m.role === 'user') {
-    const pills = (m.quotes || []).map(q => q.page ? citeQuotePill(q.page, q.text) : `<span class="chat-quote">“${esc(shortQuote(q.text, 80))}”</span>`).join('')
+    const pills = (m.quotes || []).map(q => q.page ? citeQuotePill(q.page, q.text, null, false, !!q.supp) : `<span class="chat-quote">“${esc(shortQuote(q.text, 80))}”</span>`).join('')
       + (m.mentions || []).map(x => `<span class="chat-mention">@${esc(shortQuote(x.title || x.id, 40))}</span>`).join('')
       + (m.images ? `<span class="chat-mention">${m.images} figure${m.images > 1 ? 's' : ''}</span>` : '');
     if (m.auto) return '';   // the papers Claude asked for: already shown as "Reading … and your notes on it" 
@@ -12233,12 +12371,14 @@ function chatToolLabel(t) { return { WebSearch: 'Searching the web…', WebFetch
   web_search: 'Searching the web…', web_fetch: 'Reading a web page…', view_pages: 'Looking at the PDF…', zoom: 'Looking closely at the PDF…', find_text: 'Searching the PDF…',
   page_text: 'Reading the PDF…', pdf_info: 'Looking through the PDF…', run_python: 'Running Python on the PDF…', search_library: 'Looking through your library…' }[t] || (t ? 'Working…' : ''); }
 
-/* Markdown with clickable citations [[p.N "exact words"]], and cards for notes/highlights Claude was asked to add */
-const QUOTE_RE = /\[\[p\.(\d+)\s+"([^"\]\n]*)"\]\]/g;
-function citeQuotePill(page, quote, tok, pageOnly) {
-  if (pageOnly) return `<button class="cite-chip quote-chip page-only" data-page="${dataAttr(String(page))}" data-quote="${dataAttr(quote)}" title="${dataAttr('Page ' + page + ' \u00b7 click to go to it')}"><span class="cp-page">p.\u00a0${esc(String(page))}</span></button>`;
-  if (tok) return `<span class="cite-chip cite-pill quote-chip" contenteditable="false" draggable="false" data-tok="${dataAttr(tok)}" data-page="${dataAttr(String(page))}" data-quote="${dataAttr(quote)}" title="${dataAttr('\u201c' + shortQuote(quote, 300) + '\u201d \u00b7 click to go to it')}"><span class="cp-page">p.\u00a0${esc(String(page))}</span><span class="cp-q">${esc(shortQuote(quote, 48))}</span></span>`;
-  return `<button class="cite-chip quote-chip" data-page="${dataAttr(String(page))}" data-quote="${dataAttr(quote)}" title="${dataAttr('“' + shortQuote(quote, 300) + '” · click to go to it')}"><span class="cp-page">p. ${esc(String(page))}</span><span class="cp-q">${esc(shortQuote(quote, 48))}</span></button>`;
+/* Markdown with clickable citations [[p.N "exact words"]] (or [[supp p.N "…"]], in the paper's supplementary: see
+   SUPPLEMENTARY MATERIAL), and cards for notes/highlights Claude was asked to add */
+const QUOTE_RE = /\[\[(supp\s+)?p\.(\d+)\s+"([^"\]\n]*)"\]\]/g;
+function citeQuotePill(page, quote, tok, pageOnly, supp) {
+  const where = (supp ? 'Supp. ' : '') + 'p. ' + esc(String(page)), sa = supp ? ' data-supp="1"' : '', inS = supp ? ' in the supplementary' : '';
+  if (pageOnly) return `<button class="cite-chip quote-chip page-only" data-page="${dataAttr(String(page))}"${sa} data-quote="${dataAttr(quote)}" title="${dataAttr('Page ' + page + inS + ' · click to go to it')}"><span class="cp-page">${where}</span></button>`;
+  if (tok) return `<span class="cite-chip cite-pill quote-chip" contenteditable="false" draggable="false" data-tok="${dataAttr(tok)}" data-page="${dataAttr(String(page))}"${sa} data-quote="${dataAttr(quote)}" title="${dataAttr('“' + shortQuote(quote, 300) + '”' + inS + ' · click to go to it')}"><span class="cp-page">${where}</span><span class="cp-q">${esc(shortQuote(quote, 48))}</span></span>`;
+  return `<button class="cite-chip quote-chip" data-page="${dataAttr(String(page))}"${sa} data-quote="${dataAttr(quote)}" title="${dataAttr('“' + shortQuote(quote, 300) + '”' + inS + ' · click to go to it')}"><span class="cp-page">${where}</span><span class="cp-q">${esc(shortQuote(quote, 48))}</span></button>`;
 }
 /* A citation that carries the sentence's own words ("It [[p.4 "is the observation function…"]]."): the pill would
    show only "p. 4 is the obs…" and the sentence can't be read. When the word before it can't end a sentence, the
@@ -12246,12 +12386,12 @@ function citeQuotePill(page, quote, tok, pageOnly) {
 const CITE_LEADS = new Set('it its is are was were be been being the a an of on in into onto to that which who whose as by for with from and or but than this these those they we he she you can could will would must may might should does do did has have had at via how what where when whether so such their our his her also then thus namely called'.split(' '));
 const CITE_VERBS = new Set('is are was were be being been can could will would must may might should has have had does do did which that who whose'.split(' '));
 function quoteReplacer(slot) {
-  return (m, page, q, off, src) => {
+  return (m, supp, page, q, off, src) => {
     const before = src.slice(Math.max(0, off - 40), off).replace(/@@SLOT\d+@@/g, ' ');
     const w = (before.match(/([A-Za-z]+)\s*$/) || [])[1];
     const qw = (String(q).match(/^([a-z]+)\b/) || [])[1];   // or the quote itself carries on the sentence ("The encoder [[p.4 "is the …"]]")
-    if ((w && CITE_LEADS.has(w.toLowerCase())) || (qw && CITE_VERBS.has(qw) && !/[.!?:;]\s*$/.test(before))) return slot(esc(q)) + ' ' + slot(citeQuotePill(page, q, null, true));   // as text, untouched by Markdown (phi_obs)
-    return slot(citeQuotePill(page, q));
+    if ((w && CITE_LEADS.has(w.toLowerCase())) || (qw && CITE_VERBS.has(qw) && !/[.!?:;]\s*$/.test(before))) return slot(esc(q)) + ' ' + slot(citeQuotePill(page, q, null, true, !!supp));   // as text, untouched by Markdown (phi_obs)
+    return slot(citeQuotePill(page, q, null, false, !!supp));
   };
 }
 /* Update a live element from freshly rendered HTML, touching only what changed: while Claude writes, the finished
@@ -12282,7 +12422,7 @@ function morphChat(el, html) {
                                                underlined; a colour before the quote highlights them too
    The colour is a key (orange…purple) or the name you gave it. */
 const CHAT_BLOCK_RE = /```(note|highlight|comment)((?:(?!```)[^\n])*)\n?([\s\S]*?)```/g;   // (a one-line block ends on its own line: its closing ``` isn't taken for the start of the next)
-const ANCHOR_RE = /^\s*p(?:age)?\.?\s*(\d+)\s*,?\s*([^"“\n]*?)\s*["“]([^"”]+)["”]\s*([\s\S]*)$/i;
+const ANCHOR_RE = /^\s*(supp(?:lementary)?\.?\s*)?p(?:age)?\.?\s*(\d+)\s*,?\s*([^"“\n]*?)\s*["“]([^"”]+)["”]\s*([\s\S]*)$/i;   // (supp: on the supplementary)
 function blockColor(name) {
   const n = String(name || '').trim().toLowerCase();
   return !n ? null : HL_COLORS.includes(n) ? n : HL_COLORS.find(c => hlLabel(c).toLowerCase() === n) || 'orange';
@@ -12292,7 +12432,7 @@ function chatBlocks(text) {
   String(text).replace(CHAT_BLOCK_RE, (m, kind, first, rest) => {
     const body = ((first.trim() ? first.trim() + '\n' : '') + rest).replace(/[ \t]+\n/g, '\n').trim(), b = { kind, body, raw: m, md: kind === 'note' ? body : '' };
     const h = kind !== 'note' && body.match(ANCHOR_RE);
-    if (h) Object.assign(b, { page: +h[1], quote: h[3].replace(/\s+/g, ' ').trim(), md: h[4].trim(), color: blockColor(h[2]) || (kind === 'highlight' ? 'orange' : null) });
+    if (h) Object.assign(b, { supp: !!h[1], page: +h[2], quote: h[4].replace(/\s+/g, ' ').trim(), md: h[5].trim(), color: blockColor(h[3]) || (kind === 'highlight' ? 'orange' : null) });
     b.ok = kind === 'note' ? !!body : !!(b.quote && (b.color || b.md));
     out.push(b); return m;
   });
@@ -12302,10 +12442,10 @@ function chatCardHTML(b, mi, bi) {
   const head = b.kind === 'note' ? 'Note' : b.color ? 'Highlight · ' + esc(hlLabel(b.color)) : 'Comment';
   const done = mi != null && b.ok && chatBlockDone(mi, bi);
   const state = mi == null || !b.ok ? '' : done ? `<span class="chat-card-state">${b.kind === 'note' ? 'In your notes' : 'Added'}</span>`
-    : _chatMissed.has(blockKey(mi, bi)) ? `<span class="chat-card-state" title="These words aren’t on page ${b.page}">Not found</span>`
+    : _chatMissed.has(blockKey(mi, bi)) ? `<span class="chat-card-state" title="These words aren’t on page ${b.page}${b.supp ? ' of the supplementary' : ''}">Not found</span>`
     : `<button class="chat-card-btn" onclick="chatApplyBlock(${mi},${bi})">${b.kind === 'note' ? 'Save to notes' : 'Add'}</button>`;
   const hc = b.kind === 'note' ? '' : ` style="--hc:${b.color ? `var(--hl-${b.color})` : 'var(--note-line, #8aa4f0)'}"`;
-  const quote = b.kind === 'note' ? '' : b.quote ? citeQuotePill(b.page, b.quote) : esc(b.body);
+  const quote = b.kind === 'note' ? '' : b.quote ? citeQuotePill(b.page, b.quote, null, false, b.supp) : esc(b.body);
   return `<div class="chat-card"${hc}><div class="chat-card-head">${head}${state}</div>${quote}${b.md ? `<div class="md chat-card-body" data-card-note="${bi}"></div>` : ''}</div>`;
 }
 let _mdReady = false;
@@ -12316,7 +12456,7 @@ async function renderChatMarkdown(el, text, msgIdx) {
   const pics = [], pic = id => `@@PIC${pics.push(id) - 1}@@`;
   const blocks = chatBlocks(text);
   let bi = 0;
-  if (el.id === 'chatLiveMd' || el.id === 'sideLiveMd') text = String(text).replace(/\[\[(?:[^\]"\n]{0,20}|p\.\d+\s+"[^"\]\n]{0,400}"?)\]?$/, '');   // being written: a picture or citation just begun isn't shown as its raw start
+  if (el.id === 'chatLiveMd' || el.id === 'sideLiveMd') text = String(text).replace(/\[\[(?:[^\]"\n]{0,20}|(?:supp\s+)?p\.\d+\s+"[^"\]\n]{0,400}"?)\]?$/, '');   // being written: a picture or citation just begun isn't shown as its raw start
   let src = String(text).replace(/```paper\s+([\w.-]+)\s*```/g, (m, id) => { const q = findPaper(id); return slot(`<div class="chat-status static">Reading ${q ? '<em>' + esc(shortQuote(q.title, 70)) + '</em>' : 'the paper'} and your notes on it\u2026</div>`); })
     .replace(CHAT_BLOCK_RE, () => { const i = bi++; return slot(chatCardHTML(blocks[i], msgIdx, i)); })
     .replace(PIC_LINE_RE, (m, id) => '\n\n' + pic(id) + '\n\n')   // a picture on its own line is a block of its own
@@ -12351,20 +12491,23 @@ function picSource(src) {   // another paper's picture: which paper
   if (q) return shortQuote(q.title, 60);
   try { return new URL(src).hostname.replace(/^www\./, ''); } catch (e) { return String(src).slice(0, 40); }
 }
+const suppPic = m => !!(m && m.src && m.src === readerSupp());   // a picture of the paper's supplementary (SUPPLEMENTARY MATERIAL)
 function picWords(m) {   // in words: alt text, and what Copy and Save as a note put in its place
   if (!m) return 'a picture';
   if (m.kind === 'python') return 'a plot Claude made';
-  return [m.label, m.page && 'p. ' + m.page, m.src && picSource(m.src)].filter(Boolean).join(', ') || 'part of the paper';
+  const supp = suppPic(m);
+  return [m.label, m.page && (supp ? 'supplementary p. ' : 'p. ') + m.page, m.src && !supp && picSource(m.src)].filter(Boolean).join(', ') || 'part of the paper';
 }
 function picsAsText(text) { return String(text).replace(PIC_RE, (m, id) => `(${picWords(Chat.pics[id])})`); }
 function picCaption(id, m) {
   if (!m) return '';
   const pg = Number.isInteger(m.page) ? m.page : 0;
   if (m.kind === 'python') return `<span class="rp-ai" aria-hidden="true">${ICON_SPARKLE}</span><span>Made by Claude</span>`;
-  if (m.src) return `<span>${esc([m.label, pg && 'p.\u00a0' + pg, picSource(m.src)].filter(Boolean).join(', '))}</span>`;   // another paper's: where it's from, in words
+  const supp = suppPic(m);
+  if (m.src && !supp) return `<span>${esc([m.label, pg && 'p.\u00a0' + pg, picSource(m.src)].filter(Boolean).join(', '))}</span>`;   // another paper's: where it's from, in words
   if (!pg) return m.label ? `<span>${esc(m.label)}</span>` : '';
-  // the paper's own: a pill like a citation's, which shows that place in the paper
-  return `<button class="cite-chip${m.label ? '' : ' page-only'}" onclick="picGo('${id}')" title="${dataAttr('Show it in the paper (page ' + pg + ')')}"><span class="cp-page">p.\u00a0${pg}</span>${m.label ? `<span class="cp-q">${esc(m.label)}</span>` : ''}</button>`;
+  // the paper's own (or its supplementary's): a pill like a citation's, which shows that place in it
+  return `<button class="cite-chip${m.label ? '' : ' page-only'}" onclick="picGo('${id}')" title="${dataAttr('Show it in the ' + (supp ? 'supplementary' : 'paper') + ' (page ' + pg + ')')}"><span class="cp-page">${supp ? 'Supp.\u00a0' : ''}p.\u00a0${pg}</span>${m.label ? `<span class="cp-q">${esc(m.label)}</span>` : ''}</button>`;
 }
 function picHTML(id) {
   const m = Chat.pics[id] || null, c = _pics.get(Chat.pid + ':' + id) || {};
@@ -12397,8 +12540,9 @@ function picRedraw(id) {
 /* A paper's place: scroll the reader to it and flash it (a whole page: just its top) */
 async function picGo(id) {
   const m = Chat.pics[id];
-  if (!m || !m.page || m.src) return;
+  if (!m || !m.page || (m.src && !suppPic(m))) return;
   if (picViewOpen()) { picClose(); await new Promise(r => setTimeout(r, 30)); }
+  if (!await readerOnDoc(suppPic(m))) return;   // in the PDF that isn't on screen: there first
   const wait = revealPaper();
   if (wait) await new Promise(r => setTimeout(r, wait));
   const body = document.getElementById('readerBody'), pg = body.querySelector(`.reader-page[data-page="${m.page}"]`);
@@ -12455,7 +12599,7 @@ document.addEventListener('click', e => {   // citation pills anywhere (chat, no
   const b = e.target.closest && e.target.closest('.quote-chip[data-quote]');
   if (!b || !document.getElementById('reader').classList.contains('open')) return;
   e.preventDefault(); e.stopPropagation();
-  jumpToQuote(+b.dataset.page, b.dataset.quote);
+  jumpToDocQuote(!!b.dataset.supp, +b.dataset.page, b.dataset.quote);
 }, true);
 let _liveTimer = 0;
 async function renderChatLive() {
@@ -12485,7 +12629,7 @@ function renderChatAttach() {
   const box = document.getElementById('chatAttach');
   if (!box) return;
   const d = Chat.draft;
-  box.innerHTML = d.quotes.map((q, i) => `<span class="chat-att">${q.page ? `<span class="cp-page">p. ${q.page}</span>` : ''}${esc(shortQuote(q.text, 40))}<button onclick="chatDropAtt('quotes',${i})" aria-label="Remove">×</button></span>`).join('')
+  box.innerHTML = d.quotes.map((q, i) => `<span class="chat-att">${q.page ? `<span class="cp-page">${q.supp ? 'Supp. ' : ''}p. ${q.page}</span>` : ''}${esc(shortQuote(q.text, 40))}<button onclick="chatDropAtt('quotes',${i})" aria-label="Remove">×</button></span>`).join('')
     + d.images.map((im, i) => `<span class="chat-att img"><img src="${im.url}" alt=""><button onclick="chatDropAtt('images',${i})" aria-label="Remove">×</button></span>`).join('')
     + d.mentions.map((m, i) => `<span class="chat-att">@${esc(shortQuote(m.title, 36))}<button onclick="chatDropAtt('mentions',${i})" aria-label="Remove">×</button></span>`).join('');
   box.style.display = box.innerHTML ? '' : 'none';
@@ -12504,7 +12648,7 @@ async function chatStop() { try { await bridgeFetch('/chat/stop', { method: 'POS
    Whatever adds to it takes it through here, so a passage asked about before this paper's chat has loaded isn't
    wiped when it loads: the draft is this paper's from the moment something is added. */
 function chatDraft() {
-  const pid = _reader.paper ? _reader.paper.id : null;
+  const pid = readerMainId();
   if (Chat.draftFor !== pid) { Chat.draft = { quotes: [], images: [], mentions: [] }; Chat.draftText = ''; Chat.draftFor = pid; }
   return Chat.draft;
 }
@@ -12512,8 +12656,9 @@ function chatDraft() {
    Ask: the passage waits in the message while Chat's pane connects, right there */
 function canAskClaude() { return isOwner() && !readerPhone(); }
 /* Ask about a passage: from the paper's selection bar, a highlight's card, the Pencil's Ask, or a selection inside a reply */
+function pageQuote(page, text) { return onSupp() ? { page, text, supp: true } : { page, text }; }   // words on the PDF on screen
 function askAboutPassage(page, text) {
-  chatDraft().quotes.push({ page, text });
+  chatDraft().quotes.push(pageQuote(page, text));
   setPanelTab('chat', true); renderChatAttach();
 }
 /* ===== ASK IN PLACE =====
@@ -12536,7 +12681,7 @@ function askAboutAnno(id) {
 function askOnPage(page, rects, quote, shown) {
   const pg = document.querySelector(`#readerBody .reader-page[data-page="${page}"]`);
   if (!pg || !rects || !rects.length) return askAboutPassage(page, quote);
-  openAskBox({ quote: { page, text: quote }, what: 'this passage', mark: shown ? null : { page, rects },
+  openAskBox({ quote: pageQuote(page, quote), what: 'this passage', mark: shown ? null : { page, rects },
     rect: () => {   // the passage's bounds, from its line boxes (fractions of the page)
       const p = pg.getBoundingClientRect(), l = Math.min(...rects.map(x => x[0])), t = Math.min(...rects.map(x => x[1]));
       const r = Math.max(...rects.map(x => x[0] + x[2])), b = Math.max(...rects.map(x => x[1] + x[3]));
@@ -12553,7 +12698,7 @@ function chatAskInline(info) {
    connected yet, or Claude still answering) it waits in Chat's message box with the words. What you were writing in
    that box stays as it was. */
 function chatAskWith(quote, question) {
-  const pid = _reader.paper && _reader.paper.id;
+  const pid = readerMainId();
   if (Chat.status === 'ready' && Chat.loadedFor === pid && !Chat.running) {
     setPanelTab('chat');
     const keep = { draft: chatDraft(), text: Chat.draftText };
@@ -12947,9 +13092,9 @@ async function syncLibrary() {
 /* @ (or + Paper) another paper from your database: its text and your notes on it come along */
 let _mentionCtx = null;
 function mentionMatches(q) {
-  const cur = _reader.paper && _reader.paper.id, pool = uploadedPapers().concat(allPapers).filter(p => p.id !== cur && !isHidden(p));
+  const cur = readerMainId(), pool = uploadedPapers().concat(allPapers).filter(p => p.id !== cur && !isHidden(p));
   if (!q) {   // nothing typed yet: the papers you most likely mean
-    const groups = new Set(((_reader.paper && _reader.paper.theme_groups) || '').split('|').filter(Boolean));
+    const groups = new Set(((readerMain() && readerMain().theme_groups) || '').split('|').filter(Boolean));
     const seen = new Set(), out = [];
     const add = (p, why) => { if (p && !seen.has(p.id)) { seen.add(p.id); out.push({ p, why }); } };
     recentReads().slice(0, 6).forEach(r => add(pool.find(p => p.id === r.id), 'opened recently'));
@@ -13003,15 +13148,15 @@ async function pdfText(doc, key, cap) {
   _paperTextCache.set(key, text);
   return text;
 }
-function notesContext(n) {
+function notesContext(n, pre = 'p.') {   // pre: how its pages are cited ('supp p.' on a supplementary)
   if (!n) return '';
-  const quote = t => String(t || '').replace(CITE_RE, (m, id, rest) => { const a = (n.annos || []).find(x => x.id === id); return a ? `“${a.quote}” (p. ${a.page})` : ''; });
+  const quote = t => String(t || '').replace(CITE_RE, (m, id, rest) => { const a = (n.annos || []).find(x => x.id === id); return a ? `“${a.quote}” (${pre}${a.page})` : ''; });
   const hl = (n.annos || []).filter(a => a.kind === 'hl'), com = (n.annos || []).filter(a => a.kind === 'note' && annoHasComment(a));
   const said = a => [(a.note || '').trim(), hasHand(a) ? '(a handwritten comment: ink, no text)' : ''].filter(Boolean).join(' ');
   const yours = x => x.by === 'claude' ? ' (added by you, Claude)' : '';   // what Claude added, so it isn't taken for the reader's own view
   const out = [];
-  if (hl.length) out.push('Highlights:\n' + hl.sort((a, b) => a.page - b.page).map(a => `- p.${a.page} [${hlLabel(a.color)}] “${a.quote}”${yours(a)}${annoHasComment(a) ? (a.by === 'claude' || a.noteBy === 'claude' ? ' — your comment: ' : ' — my comment: ') + said(a) : ''}`).join('\n'));
-  if (com.length) out.push('Comments:\n' + com.sort((a, b) => a.page - b.page).map(a => `- p.${a.page} “${a.quote}”${yours(a)}: ${said(a)}`).join('\n'));
+  if (hl.length) out.push('Highlights:\n' + hl.sort((a, b) => a.page - b.page).map(a => `- ${pre}${a.page} [${hlLabel(a.color)}] “${a.quote}”${yours(a)}${annoHasComment(a) ? (a.by === 'claude' || a.noteBy === 'claude' ? ' — your comment: ' : ' — my comment: ') + said(a) : ''}`).join('\n'));
+  if (com.length) out.push('Comments:\n' + com.sort((a, b) => a.page - b.page).map(a => `- ${pre}${a.page} “${a.quote}”${yours(a)}: ${said(a)}`).join('\n'));
   if ((n.entries || []).length) out.push('Notes:\n' + n.entries.map(e => '- ' + (e.by === 'claude' ? '(added by you, Claude) ' : '') + (e.hand ? '(a handwritten note: ink, no text)' : quote(e.text).replace(/\n/g, '\n  '))).join('\n'));
   return out.join('\n\n');
 }
@@ -13045,7 +13190,7 @@ async function blobToBase64(blob) {
 async function chatPdf(p, has) {
   try {
     if (_reader.local) { const blob = await localPdfGet(p.id); return blob ? { pdfBase64: await blobToBase64(blob) } : {}; }
-    const pdfUrl = pdfSourceOf(p), doc = _reader.paper === p ? _reader.doc : null;
+    const pdfUrl = pdfSourceOf(p), doc = _reader.paper === p ? _reader.doc : null;   // (on its supplementary, the paper's own isn't open)
     if (has || !doc) return { pdfUrl };
     const r = await bridgeFetch('/paper/pdf', { method: 'POST', body: JSON.stringify({ paper: p.id, url: pdfUrl }) });
     if (r.ok && (await r.json()).pdf) return {};
@@ -13053,15 +13198,59 @@ async function chatPdf(p, has) {
   } catch (e) { return {}; }
 }
 
+/* A stored PDF opened just for its text (the paper while its supplementary is on screen, or the supplementary):
+   { text, pages }, or null when it isn't in this browser. Kept by its fingerprint, as the reader's own text is. */
+const _storedText = new Map();   // (by the file's size and date: opened once, not with every message)
+async function storedPdfText(id, tag, cap) {
+  const f = await localPdfGet(id);
+  if (!f) return null;
+  const key = [tag, id, f.size, f.lastModified || '', cap || ''].join(':');
+  if (!_storedText.has(key)) _storedText.set(key, (async () => {
+    const lib = await loadPdfJs(), doc = await lib.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false, verbosity: 0 }).promise;
+    try { return { text: await pdfText(doc, tag + ':' + id + ':' + (doc.fingerprints || [''])[0], cap), pages: doc.numPages }; }
+    finally { doc.destroy(); }
+  })().catch(e => { _storedText.delete(key); throw e; }));
+  return _storedText.get(key);
+}
+/* The paper's text for a new conversation: from the PDF on screen, or its stored copy while the supplementary is */
+async function chatPaperText(p) {
+  if (_reader.doc && _reader.paper === p) return pdfText(_reader.doc, 'r:' + p.id + ':' + (_reader.doc.fingerprints || [''])[0]);
+  const t = await storedPdfText(p.id, 'r');
+  return t ? t.text : '';
+}
+const SUPP_TEXT_MAX = 120000;   // characters of a supplementary's text given with the paper (the rest Claude reads with its tools)
+async function suppText(sid) {
+  if (_reader.doc && _reader.paper && _reader.paper.id === sid) return { text: await pdfText(_reader.doc, 's:' + sid + ':' + (_reader.doc.fingerprints || [''])[0], SUPP_TEXT_MAX), pages: _reader.doc.numPages };
+  return storedPdfText(sid, 's', SUPP_TEXT_MAX);
+}
+/* The Mac has this upload's PDF (Claude's tools read the supplementary there) */
+async function macEnsure(id) {
+  if (_mac.kept && (_mac.kept[id] || {}).pdf) return;
+  const kept = await macKept();
+  if (!kept || (kept[id] || {}).pdf) return;
+  const f = await localPdfGet(id);
+  if (f) await macKeep(id, 'pdf', f instanceof File ? f : new File([f], (_uploads[id] || {}).name || 'supplementary.pdf', { type: 'application/pdf' }));
+}
+/* What Claude is told about a paper's supplementary (SUPPLEMENTARY MATERIAL), with each message: where it is, how to
+   cite it and mark it up, which PDF is on screen, and the highlights and comments on it */
+async function suppContext(sid, inPaper) {
+  const t = await suppText(sid).catch(() => null), notes = notesContext(onSupp() ? _rn : Vault.key ? await paperNotes(sid).catch(() => null) : null, 'supp p.');
+  return `This paper has supplementary material: a separate PDF${t ? ` of ${t.pages} page${t.pages === 1 ? '' : 's'}` : ''}, which I read in the same reader, switching between the two. `
+    + `It is the uploaded file ${sid}: to look at it with the PDF tools, pass paper: "${sid}" (its pages are numbered from 1, as in that PDF)${inPaper ? '; its text is also at the end of <paper>, page-marked [supp p.N]' : ''}. `
+    + 'Cite it as [[supp p.N "exact words"]], with the same rules as [[p.N "..."]], which always means the paper itself. To add a highlight or comment on it, write supp before the page: ```highlight supp p.N color "exact words"```, ```comment supp p.N "exact words"```. Notes (```note```) go with the PDF I\'m reading.\n'
+    + `I'm reading the ${onSupp() ? 'supplementary' : 'paper'} now, page ${currentReaderPage()}.`
+    + (notes ? '\n\nMy highlights, comments and notes on the supplementary:\n' + notes : '');
+}
+
 /* ---- one turn ---- */
 async function chatSend(text, auto, shown) {   // shown: what the chat shows you asked, when it isn't the text itself
   const conv = (auto && auto.conv) || Chat.conv || (Chat.conv = newConvId()), bg = conv !== Chat.conv;   // bg: going on with a conversation you've left (it asked for a paper)
-  if ((bg ? _chatTurns.has(conv) : Chat.running) || Chat.status !== 'ready' || !_reader.paper) return;
+  if ((bg ? _chatTurns.has(conv) : Chat.running) || Chat.status !== 'ready' || !readerMain()) return;
   const input = document.getElementById('chatInput');
   text = String(text != null ? text : (input ? input.value : '')).trim();
   const d = auto ? { quotes: [], images: [], mentions: auto.papers } : Chat.draft;
   if (!text && !d.quotes.length && !d.images.length && !d.mentions.length) return;
-  const p = _reader.paper, pid = p.id;
+  const p = readerMain(), pid = p.id;
   const user = { role: 'user', text: auto ? '' : shown || text, quotes: d.quotes.slice(), images: d.images.length, mentions: d.mentions.map(m => ({ id: m.id, title: m.title })), auto: !!auto, ts: Date.now() / 1000 };
   const images = d.images.map(im => im.url), mentions = d.mentions.slice();
   if (!auto) { Chat.draft = { quotes: [], images: [], mentions: [] }; Chat.draftText = ''; }
@@ -13078,18 +13267,25 @@ async function chatSend(text, auto, shown) {   // shown: what the chat shows you
 
   const fresh = !bg && Chat.fresh;
   let message = '';
-  user.quotes.forEach(q => { message += q.page ? `About this passage: [[p.${q.page} "${q.text}"]]\n` : `About this part of your answer: “${q.text}”\n`; });
+  user.quotes.forEach(q => { message += q.page ? `About this passage: [[${q.supp ? 'supp ' : ''}p.${q.page} "${q.text}"]]\n` : `About this part of your answer: “${q.text}”\n`; });
   if (images.length) message += `(I attached ${images.length === 1 ? 'a crop of the page' : images.length + ' crops of the page'}.)\n`;
   message += text || (images.length ? 'What does this show?' : 'Explain this.');
+  const sid = p.uploaded ? suppOf(p.id) : null;   // its supplementary (SUPPLEMENTARY MATERIAL)
+  let suppIn = '';   // a new conversation gets the supplementary's text with the paper's
+  if (fresh && sid) { try { const t = await suppText(sid); if (t) suppIn = t.text.replace(/^\[p\.(\d+)\]$/gm, '[supp p.$1]'); } catch (e) {} }
+  const mainNotes = onSupp() ? (Vault.key ? await paperNotes(pid).catch(() => null) : null) : _rn;   // (on the supplementary, _rn is its notes)
   let context = [p.uploaded && 'This paper is an unpublished submission I am reviewing. It is confidential: never search the web for it, its title, its authors or passages from it (searching for related published work is fine). Help me review it rigorously.',
-    notesContext(_rn) ? 'My highlights, comments and notes on this paper:\n' + notesContext(_rn) : (Vault.key ? 'I have no notes on this paper yet.' : ''),
+    notesContext(mainNotes) ? 'My highlights, comments and notes on this paper:\n' + notesContext(mainNotes) : (Vault.key ? 'I have no notes on this paper yet.' : ''),
+    sid && await suppContext(sid, !!suppIn),
     Vault.key && 'My highlight colours and what each means to me: ' + HL_COLORS.map(c => `${c} = ${hlLabel(c)}`).join(', ') + '.'].filter(Boolean).join('\n\n');
   if (mentions.length) context += (context ? '\n\n' : '') + (await Promise.all(mentions.map(mentionContext))).join('\n\n');
   const body = { paper: pid, conv, message, display: user.text, auto: user.auto, model, effort: Chat.effort || undefined, context, profile: chatProfile(), quotes: user.quotes, mentions: user.mentions, images };
   if (fresh) {
-    try { if (_reader.doc) body.paperText = await pdfText(_reader.doc, 'r:' + pid + ':' + (_reader.doc.fingerprints || [''])[0]); } catch (e) {}
+    try { body.paperText = await chatPaperText(p); } catch (e) {}
     if (!body.paperText) body.paperText = [p.title, p.authors, p.abstract].filter(Boolean).join('\n');
+    if (suppIn) body.paperText += `\n\n[The supplementary material: a separate PDF, uploaded as ${sid}. Its pages are marked [supp p.N].]\n\n` + suppIn;
   }
+  if (sid) await macEnsure(sid).catch(() => {});
   if (fresh || (!bg && !Chat.pdf)) Object.assign(body, await chatPdf(p, Chat.pdf));
   let reply = '', replyTs = null, failed = '';
   try {
@@ -13126,7 +13322,7 @@ async function chatSend(text, auto, shown) {   // shown: what the chat shows you
     if (had) answer = had; else if (answer) Chat.messages.push(answer);
     if (Chat.status !== 'ready') return renderChatPanel(true);
     renderChatMessages(); updateChatSend();
-  } else if (!_reader.paper || _reader.paper.id !== pid || Chat.pid !== pid) return;   // you moved to another paper meanwhile: its chat reloads from the bridge
+  } else if (readerMainId() !== pid || Chat.pid !== pid) return;   // you moved to another paper meanwhile: its chat reloads from the bridge
   else chatDoneElsewhere(pid, conv, failed, !!answer && !adds);
   if (adds) chatApplyAll(answer);   // what Claude added goes in at once (it adds only when you ask: see the bridge's prompt)
   // Claude identified papers you described: send their text and your notes on them, and let it continue
@@ -13150,37 +13346,54 @@ const _chatApplied = new Set(), _chatMissed = new Set();   // (missed: its words
 const chatMsg = mi => (typeof mi === 'object' ? mi : Chat.messages[mi]) || {};   // a message, or its place in the chat on show
 function blockKey(mi, bi) { const m = chatMsg(mi); return Chat.pid + ':' + (m.ts || mi) + ':' + bi; }
 const quoteKey = s => String(s || '').normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();   // (as findQuoteRange matches)
-function annosOnWords(page, quote) { const k = quoteKey(quote); return (_rn.annos || []).filter(a => a.page === page && a.kind !== 'ref' && quoteKey(a.quote) === k); }
-function blockInNotes(b, quote) {   // already there: the note, the highlight, or the comment's words on these words
-  if (b.kind === 'note') return (_rn.entries || []).some(e => (e.text || '').trim() === b.body);
-  return annosOnWords(b.page, quote || b.quote).some(a => b.md ? (a.note || '').trim() === b.md : a.kind === 'hl');
+/* Which PDF's notes a block goes in: a highlight or comment on the PDF it names (the paper, or with supp its
+   supplementary: SUPPLEMENTARY MATERIAL), a note on the PDF on screen, as your own notes are. null: that PDF is gone */
+function blockDocId(b) { return b.kind === 'note' ? (_reader.paper && _reader.paper.id) : b.supp ? readerSupp() : readerMainId(); }
+/* Those notes as they are now: the reader's own for the PDF on screen, else from the notes already loaded (the other
+   PDF's are loaded once, then the chat is drawn again) */
+const _blockNotesAsked = new Set();
+function blockNotesNow(b) {
+  const id = blockDocId(b);
+  if (!id) return null;
+  if (_rn && _rn.id === id) return _rn;
+  const n = Vault.cache.get(id);
+  if (!n && Vault.key && !_blockNotesAsked.has(id)) { _blockNotesAsked.add(id); paperNotes(id).then(x => { if (x) renderChatMessages(); }).catch(() => {}); }
+  return n || null;
+}
+function annosOnWords(n, page, quote) { const k = quoteKey(quote); return (n.annos || []).filter(a => a.page === page && a.kind !== 'ref' && quoteKey(a.quote) === k); }
+function blockInNotes(n, b, quote) {   // already there: the note, the highlight, or the comment's words on these words
+  if (b.kind === 'note') return (n.entries || []).some(e => (e.text || '').trim() === b.body);
+  return annosOnWords(n, b.page, quote || b.quote).some(a => b.md ? (a.note || '').trim() === b.md : a.kind === 'hl');
 }
 function chatBlockDone(mi, bi) {
   if (_chatApplied.has(blockKey(mi, bi))) return true;
-  const b = chatBlocks(chatMsg(mi).text || '')[bi];
-  return !!(b && b.ok && _rn) && blockInNotes(b);
+  const b = chatBlocks(chatMsg(mi).text || '')[bi], n = b && b.ok && blockNotesNow(b);
+  return !!n && blockInNotes(n, b);
 }
-/* One block into the notes (not saved yet): what was added, 'missed' (the words aren't on that page), or null */
+/* One block into the notes (not saved yet): what was added (with the notes it went in, n), 'missed' (the words aren't
+   on that page, or that PDF is gone), or null */
 async function chatAddBlock(mi, bi) {
   const b = chatBlocks(chatMsg(mi).text || '')[bi];
   if (!b || !b.ok || chatBlockDone(mi, bi)) return null;
-  const now = new Date().toISOString();
+  const id = blockDocId(b), n = id && (_rn && _rn.id === id ? _rn : await paperNotes(id).catch(() => null));
+  if (!n) { if (!id) _chatMissed.add(blockKey(mi, bi)); return id ? null : 'missed'; }
+  const here = n === _rn, now = new Date().toISOString();
   let added;
   if (b.kind === 'note') {
-    added = { type: 'entry', obj: { id: newNoteId(), text: b.body, created: now, updated: now, by: 'claude' } };
-    _rn.entries = (_rn.entries || []).concat(added.obj);
+    added = { type: 'entry', obj: { id: newNoteId(), text: b.body, created: now, updated: now, by: 'claude' }, n };
+    n.entries = (n.entries || []).concat(added.obj);
   } else {
-    const found = await locateQuote(b.page, b.quote, true);
+    const found = here ? await locateQuote(b.page, b.quote, true) : await locateQuoteHidden(id, b.page, b.quote);
     if (!found) { _chatMissed.add(blockKey(mi, bi)); return 'missed'; }
-    if (blockInNotes(b, found.quote)) { _chatApplied.add(blockKey(mi, bi)); return null; }
-    const bare = b.md && annosOnWords(b.page, found.quote).find(a => !annoHasComment(a));
+    if (blockInNotes(n, b, found.quote)) { _chatApplied.add(blockKey(mi, bi)); return null; }
+    const bare = b.md && annosOnWords(n, b.page, found.quote).find(a => !annoHasComment(a));
     if (bare) {   // your highlight of these words, without a comment yet: the comment goes on it
-      added = { type: 'comment', obj: bare, prev: bare.note || '' };
+      added = { type: 'comment', obj: bare, prev: bare.note || '', n };
       Object.assign(bare, { note: b.md, noteBy: 'claude', updated: now });
     } else {
-      await pinPdfVersion();
-      added = { type: 'anno', obj: { id: newAnnoId(), kind: b.color ? 'hl' : 'note', color: b.color, page: b.page, rects: found.rects, quote: found.quote, prefix: '', suffix: '', note: b.md, created: now, updated: now, by: 'claude' } };
-      _rn.annos = (_rn.annos || []).concat(added.obj);
+      if (here) await pinPdfVersion(); else if (!n.pdf && found.fp) n.pdf = { fp: found.fp, url: null };   // (the PDF these marks were made on, as pinPdfVersion keeps it)
+      added = { type: 'anno', obj: { id: newAnnoId(), kind: b.color ? 'hl' : 'note', color: b.color, page: b.page, rects: found.rects, quote: found.quote, prefix: '', suffix: '', note: b.md, created: now, updated: now, by: 'claude' }, n };
+      n.annos = (n.annos || []).concat(added.obj);
     }
   }
   _chatApplied.add(blockKey(mi, bi));
@@ -13190,7 +13403,9 @@ function chatAddedMsg(adds, who) {
   const n = { highlight: 0, comment: 0, note: 0 };
   adds.forEach(a => n[a.type === 'entry' ? 'note' : (a.obj.note || '').trim() ? 'comment' : 'highlight']++);
   const parts = Object.keys(n).filter(k => n[k]).map(k => n[k] === 1 ? 'a ' + k : n[k] + ' ' + k + 's');
-  return who + ' ' + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]);
+  const away = adds.filter(a => a.n !== _rn).length;   // on the PDF that isn't on screen: said, since it isn't seen
+  return who + ' ' + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0])
+    + (away ? ` (${away === adds.length ? '' : away + ' '}on the ${onSupp() ? 'paper' : 'supplementary'})` : '');
 }
 async function chatApplyBlocks(mi, bis, byClaude) {
   if (notesBusy() || !await vaultReady()) return;
@@ -13198,8 +13413,9 @@ async function chatApplyBlocks(mi, bis, byClaude) {
   const adds = []; let missed = 0;
   for (const bi of bis) { const a = await chatAddBlock(mi, bi); if (a === 'missed') missed++; else if (a) adds.push(a); }
   if (adds.length) {
-    await savePaperNotes(_rn); redrawAnnoLayers(); renderReaderPanel();
-    adds.forEach(a => { if (a.type !== 'entry') annoArrives(a.obj.id); });
+    for (const n of new Set(adds.map(a => a.n))) await savePaperNotes(n);
+    redrawAnnoLayers(); renderReaderPanel();
+    adds.forEach(a => { if (a.type !== 'entry' && a.n === _rn) annoArrives(a.obj.id); });
   }
   renderChatMessages();
   const lost = !missed ? '' : missed === 1 ? 'couldn’t find one passage on its page' : `couldn’t find ${missed} passages on their pages`;
@@ -13211,12 +13427,55 @@ function chatApplyAll(mi) { return chatApplyBlocks(mi, chatBlocks(chatMsg(mi).te
 async function chatUndoAdds(adds) {
   const now = new Date().toISOString();
   adds.forEach(a => {
-    if (a.type === 'comment') { const x = annoById(a.obj.id); if (x) { x.note = a.prev; delete x.noteBy; x.updated = now; } return; }
-    if (a.type === 'entry') _rn.entries = _rn.entries.filter(e => e.id !== a.obj.id); else _rn.annos = _rn.annos.filter(x => x.id !== a.obj.id);
-    _rn.deleted = { ...(_rn.deleted || {}), [a.obj.id]: now };
+    const n = a.n || _rn;
+    if (a.type === 'comment') { const x = (n.annos || []).find(y => y.id === a.obj.id); if (x) { x.note = a.prev; delete x.noteBy; x.updated = now; } return; }
+    if (a.type === 'entry') n.entries = n.entries.filter(e => e.id !== a.obj.id); else n.annos = n.annos.filter(x => x.id !== a.obj.id);
+    n.deleted = { ...(n.deleted || {}), [a.obj.id]: now };
   });
   _chatApplied.clear();
-  await savePaperNotes(_rn); redrawAnnoLayers(); renderReaderPanel(); renderChatMessages();
+  for (const n of new Set(adds.map(a => a.n || _rn))) await savePaperNotes(n);
+  redrawAnnoLayers(); renderReaderPanel(); renderChatMessages();
+}
+/* Where some words are on a page of the PDF that isn't on screen (Claude marking up the supplementary while the paper
+   is, or the other way round): that page's text laid out off screen as the reader lays it out, so the rects match */
+const _hiddenDoc = { id: null, p: null, t: 0 };
+function hiddenDoc(id) {   // that PDF, opened once for a while (a few blocks in a row)
+  clearTimeout(_hiddenDoc.t);
+  if (_hiddenDoc.id !== id) {
+    if (_hiddenDoc.p) _hiddenDoc.p.then(d => d && d.destroy()).catch(() => {});
+    _hiddenDoc.id = id;
+    _hiddenDoc.p = (async () => {
+      const f = await localPdfGet(id) || await macRestore(id, 'pdf', true);
+      if (!f) return null;
+      const lib = await loadPdfJs();
+      return lib.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false, verbosity: 0 }).promise;
+    })().catch(() => null);
+  }
+  _hiddenDoc.t = setTimeout(() => { const p = _hiddenDoc.p; _hiddenDoc.id = _hiddenDoc.p = null; if (p) p.then(d => d && d.destroy()).catch(() => {}); }, 30000);
+  return _hiddenDoc.p;
+}
+async function locateQuoteHidden(id, page, quote) {
+  const doc = await hiddenDoc(id);
+  if (!doc || !(page >= 1 && page <= doc.numPages)) return null;
+  const lib = await loadPdfJs(), pg = await doc.getPage(page), scale = _reader.scale || 1.5, vp = pg.getViewport({ scale });   // (at the reader's scale: laid out as it would be there)
+  const div = Object.assign(document.createElement('div'), { className: 'reader-page' });
+  div.setAttribute('aria-hidden', 'true');
+  Object.assign(div.style, { position: 'fixed', left: '-100000px', top: '0', width: Math.round(vp.width) + 'px', height: Math.round(vp.height) + 'px', visibility: 'hidden', pointerEvents: 'none' });
+  div.style.setProperty('--scale-factor', scale);
+  const tl = Object.assign(document.createElement('div'), { className: 'textLayer' });
+  div.appendChild(tl); document.body.appendChild(div);
+  try {
+    const c = document.createElement('canvas'), small = pg.getViewport({ scale: 0.25 });   // drawn small first: that loads the page's fonts, which alignTextLayer lays the words in
+    c.width = Math.ceil(small.width); c.height = Math.ceil(small.height);
+    await pg.render({ canvasContext: c.getContext('2d'), viewport: small }).promise.catch(() => {});
+    c.width = c.height = 0;
+    const tc = await pg.getTextContent();
+    await new lib.TextLayer({ textContentSource: tc, container: tl, viewport: vp }).render();
+    alignTextLayer(tl, tc, pg);
+    const r = findQuoteRange(div, quote), pr = div.getBoundingClientRect();
+    const rects = r ? mergeLineRects([...r.getClientRects()].filter(x => x.width > 1 && x.height > 1).map(x => [(x.left - pr.left) / pr.width, (x.top - pr.top) / pr.height, x.width / pr.width, x.height / pr.height])) : [];
+    return rects.length ? { rects, quote: r.toString().replace(/\s+/g, ' ').trim(), fp: (doc.fingerprints || [])[0] } : null;
+  } finally { div.remove(); }
 }
 /* A whole answer as a note (Claude's words: it has the sparkle too); its highlights and comments become citations */
 async function chatSaveAsNote(mi) {
@@ -13224,7 +13483,7 @@ async function chatSaveAsNote(mi) {
   if (!await vaultReady()) return;
   if (!_rn) { setRnState('loading'); await loadReaderNotes(); if (!_rn) return; }
   const blocks = chatBlocks(m.text); let bi = 0;
-  const text = picsAsText(m.text.replace(CHAT_BLOCK_RE, () => { const b = blocks[bi++]; return b.kind === 'note' ? b.body : b.quote ? `[[p.${b.page} "${b.quote}"]]${b.md ? ' ' + b.md : ''}` : ''; })).replace(/\n{3,}/g, '\n\n').trim();
+  const text = picsAsText(m.text.replace(CHAT_BLOCK_RE, () => { const b = blocks[bi++]; return b.kind === 'note' ? b.body : b.quote ? `[[${b.supp ? 'supp ' : ''}p.${b.page} "${b.quote}"]]${b.md ? ' ' + b.md : ''}` : ''; })).replace(/\n{3,}/g, '\n\n').trim();
   const now = new Date().toISOString(), e = { id: newNoteId(), text, created: now, updated: now, by: 'claude' };
   _rn.entries = (_rn.entries || []).concat(e);
   await savePaperNotes(_rn); renderReaderPanel();
@@ -13274,6 +13533,15 @@ async function locateQuote(page, quote, stay) {   // stay: find it where you are
   if (drew && Math.abs(pg.offsetTop - body.scrollTop) > 4000 + body.clientHeight) releaseReaderPage(pg);   // beyond where pages stay drawn (no observer would let it go)
   return rects.length ? { pg, rects, quote: text } : null;
 }
+/* The paper or its supplementary on screen, for a pill or picture that's in it (SUPPLEMENTARY MATERIAL): false if
+   it can't be (that PDF is gone, or didn't open) */
+async function readerOnDoc(supp) {
+  if (supp === onSupp()) return true;
+  if (supp && !readerSupp()) { toast('This paper has no supplementary PDF now'); return false; }
+  await readerShowDoc(supp ? 'supp' : 'paper');
+  return !!await waitFor(() => onSupp() === supp && _reader.doc && !document.getElementById('reader').classList.contains('no-doc') && document.querySelector('#readerBody .reader-page'), 10000);
+}
+async function jumpToDocQuote(supp, page, quote) { if (await readerOnDoc(supp)) jumpToQuote(page, quote); }
 async function jumpToQuote(page, quote) {
   const wait = revealPaper();
   if (wait) await new Promise(r => setTimeout(r, wait));
@@ -13320,12 +13588,12 @@ function citePillHTML(tok, id, rest, notesObj, editable) {
 }
 
 /* --- the note editor: text with citation pills; _rnDraft always holds the plain-text form --- */
-const ANY_CITE_RE = /\[\[cite:([\w-]+)([^\]\n]*)\]\]|\[\[p\.(\d+)\s+"([^"\]\n]*)"\]\]/g;
+const ANY_CITE_RE = /\[\[cite:([\w-]+)([^\]\n]*)\]\]|\[\[(supp\s+)?p\.(\d+)\s+"([^"\]\n]*)"\]\]/g;
 function pillsHTML(text, notesObj, editable) {
   let out = '', last = 0;
   const seg = t => esc(t).replace(/\n/g, '<br>');
   for (const m of String(text).matchAll(ANY_CITE_RE)) {
-    out += seg(text.slice(last, m.index)) + (m[1] ? citePillHTML(m[0], m[1], m[2], notesObj || null, editable) : citeQuotePill(m[3], m[4], editable ? m[0] : null));
+    out += seg(text.slice(last, m.index)) + (m[1] ? citePillHTML(m[0], m[1], m[2], notesObj || null, editable) : citeQuotePill(m[4], m[5], editable ? m[0] : null, false, !!m[3]));
     last = m.index + m[0].length;
   }
   return out + seg(text.slice(last));
@@ -14554,7 +14822,7 @@ document.addEventListener('DOMContentLoaded', () => { loadPapers(); loadInterest
     'startFigureSelect', 'chatApplyBlock', 'chatSaveAsNote', 'sideStart', 'sideSend', 'sideSendOrStop', 'sideStop', 'sideDelete', 'chatAskWith', 'chatAskInline', 'askOnPage', 'openAskBox', 'chatAddPaper', 'chatRefresh', 'toggleLibPanel', 'startAddPaper', 'stopAddPaper', 'startTopicTag',
     // private papers and PDFs
     'pickUploadPdf', 'uploadPdf', 'usePdfFile', 'openPdfChange', 'removeLocalPdf', 'removeUpload', 'renameUpload', 'startReview', 'saveUploads',
-    'pickVideo', 'addVideo', 'removeVideo', 'macGetAll', 'macGetHere', 'macPullAll', 'macConnect', 'macConnectGo', 'rememberBridgeUrl',
+    'pickVideo', 'addVideo', 'removeVideo', 'pickSupp', 'addSupp', 'removeSupp', 'forgetSupp', 'macEnsure', 'macGetAll', 'macGetHere', 'macPullAll', 'macConnect', 'macConnectGo', 'rememberBridgeUrl',
     // reading places and list times
     'noteReading', 'dismissReading', 'flushReading', 'showInProgress', 'saveListMeta',
     // PDFs kept on this device
