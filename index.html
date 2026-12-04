@@ -1208,6 +1208,39 @@ body.tok-mode .tok-cues { display: block; position: absolute; inset: 0; pointer-
 .sel-icon.primary:hover { background: rgba(251,177,60,0.22); color: var(--accent); }
 .sel-act { background: none; border: none; color: var(--text-secondary); font: inherit; font-size: 12.5px; padding: 4px 8px; border-radius: 6px; cursor: pointer; transition: background 0.15s, color 0.15s; }
 .sel-act:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+/* ===== PDF LINKS: the paper's own links, underlined (their words are painted blue), and the reference card ===== */
+.linkLayer { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.pdf-link { position: absolute; box-sizing: border-box; border-bottom: 1px solid rgba(21,88,214,0.6); border-radius: 2px 2px 0 0; transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.pdf-link.hover, .pdf-link.on { border-bottom-color: rgb(21,88,214); background: rgba(21,88,214,0.1); }
+.reader.dark .pdf-link { border-bottom-color: rgba(138,180,248,0.55); }
+.reader.dark .pdf-link.hover, .reader.dark .pdf-link.on { border-bottom-color: #8ab4f8; background: rgba(138,180,248,0.14); }
+.reader-page.over-link .textLayer, .reader-page.over-link .textLayer span { cursor: pointer; }
+.pdf-flash { position: absolute; left: 3%; right: 3%; height: 26px; border-radius: 4px; background: rgba(251,177,60,0.22); pointer-events: none; z-index: 2; animation: pdf-flash 1.5s ease-out forwards; }
+@keyframes pdf-flash { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
+.ref-card { position: fixed; z-index: 345; display: none; width: 372px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; background: #1d1d20; border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; box-shadow: 0 8px 26px rgba(0,0,0,0.55); padding: 13px 14px 7px; color: var(--text); font-size: 13px; line-height: 1.5; }
+.ref-card.open { display: block; animation: ui-pop 0.16s ease-out; transform-origin: 20% 0; }
+.ref-card.leaving { display: block; pointer-events: none; animation: ui-out 0.14s ease-in forwards; }
+.ref-card .rc-title { font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--text); }
+.ref-card .rc-meta { color: var(--text-muted); font-size: 12px; margin-top: 3px; }
+.ref-card .rc-head { color: var(--text-secondary); font-size: 12.5px; margin-top: 4px; }
+.ref-card .rc-ref, .ref-card .rc-note { color: var(--text); }
+.ref-card .rc-note { color: var(--text-secondary); }
+.ref-card .rc-kicker { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px; }
+.ref-card .rc-kicker .badge { padding: 1px 8px; font-size: 10.5px; }
+.ref-card .rc-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px -8px 0; }
+.ref-card .rc-act { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; background: none; border: none; border-radius: 6px; color: var(--text-secondary); font: inherit; font-size: 12.5px; cursor: pointer; text-decoration: none; transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.ref-card .rc-act:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+.ref-card .rc-act.primary { color: var(--accent); }
+.ref-card .rc-act.rc-busy { cursor: default; color: var(--text-muted); }
+.ref-card .rc-act.rc-busy:hover { background: none; color: var(--text-muted); }
+.ref-card .rc-busy .la-spin { width: 12px; height: 12px; border-width: 2px; }
+.ref-card svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.ref-card .rc-skel { padding: 2px 0 8px; }
+.ref-card .rc-skel i { display: block; height: 11px; margin: 4px 0 9px; border-radius: 6px; background: rgba(255,255,255,0.07); }
+.ref-card .rc-skel i.sm { height: 9px; margin-top: 12px; }
+.ref-card .rc-skel i.act { height: 12px; margin: 18px 0 6px; }
+@media (pointer: coarse) { .ref-card .rc-act { height: 36px; } }   /* a finger's target */
+@media (max-width: 700px) { .ref-card { left: 12px !important; right: 12px; width: auto; } }
 .anno-card { position: fixed; z-index: 345; display: none; width: 280px; max-width: calc(100vw - 24px); background: #1d1d20; border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; box-shadow: 0 8px 26px rgba(0,0,0,0.55); padding: 4px; }
 .ac-row { display: flex; align-items: center; gap: 2px; padding: 0 1px; height: 26px; }
 /* Moving the card off the words under it (see MOVING THE CARD): its frame takes a mouse at once; held, it lifts */
@@ -2818,6 +2851,7 @@ html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.o
   </div>
   <div class="sel-bar" id="selBar" role="toolbar" aria-label="Selection"></div>
   <div class="anno-card" id="annoCard" role="dialog" aria-label="Highlight"></div>
+  <div class="ref-card" id="refCard" role="dialog" aria-label="Reference"></div>
 </div>
 
 <div class="cite-dd" id="citeDD" role="listbox"></div>
@@ -4065,10 +4099,10 @@ document.addEventListener('scroll', () => closeTokMenu(), true);
    the button or starts the swipe underneath (as on iOS). Scrolling outside still closes it and scrolls. Short-lived
    hints don't count: the venue tooltip, and the score breakdown while it's only hovered (counted, a click on its (i)
    closed it instead of keeping it open). */
-const POPOVERS = '#tokMenu.open, #readerMenu.open, .save-dd, .copy-dd, .interest-dropdown, .abs-popup, .relevance-popup[data-pinned], #chatHist, .sf-box.sugg-open, .sf-box.guide-open, #sfSheet.open';
+const POPOVERS = '#refCard.open.pinned, #tokMenu.open, #readerMenu.open, .save-dd, .copy-dd, .interest-dropdown, .abs-popup, .relevance-popup[data-pinned], #chatHist, .sf-box.sugg-open, .sf-box.guide-open, #sfSheet.open';
 let _dismissTap = null;
 function closePopovers() {
-  closeTokMenu(); toggleReaderMenu(false); closeSaveDD(); closeCopyDD(); closeInterestDD(); closeAbsPopup(); closeRelevancePopup(); sfSuggClose(); sfGuide(false); sfSheet(false);
+  refCardClose(); closeTokMenu(); toggleReaderMenu(false); closeSaveDD(); closeCopyDD(); closeInterestDD(); closeAbsPopup(); closeRelevancePopup(); sfSuggClose(); sfGuide(false); sfSheet(false);
   closeChatHist();
 }
 document.addEventListener('pointerdown', e => {
@@ -5955,7 +5989,7 @@ document.addEventListener('keydown', e => {
 /* Overlays keep Tab inside them (the top one: a dialog over the reader keeps it in the dialog), so focus never wanders
    into the page underneath; a menu or card that opens on top of one (a highlight's card, the save menu) keeps its own */
 const KB_MODALS = ['#genericOverlay.open', '#vaultOverlay.open', '#macOverlay.open', '.keys-help.open', '#pdfModal.open', '#picView.open', '#sfSheet.open', '.reader.open'];
-const KB_FLOATING = '.save-dd, .copy-dd, .interest-dropdown, .group-add-dd, .abs-popup, .relevance-popup, #chatHist, .anno-card, .cite-dd, #selBar, #tokMenu, #readerMenu';
+const KB_FLOATING = '#refCard, .save-dd, .copy-dd, .interest-dropdown, .group-add-dd, .abs-popup, .relevance-popup, #chatHist, .anno-card, .cite-dd, #selBar, #tokMenu, #readerMenu';
 const kbFocusables = root => [...root.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]')]
   .filter(x => !x.disabled && x.offsetParent !== null && getComputedStyle(x).visibility !== 'hidden');
 document.addEventListener('keydown', e => {
@@ -5976,7 +6010,7 @@ document.addEventListener('keydown', e => {
 const KB_LAYERS = KB_FLOATING + ', .sf-sugg, .sf-guide, #sfSheet, .keys-help, #genericOverlay, #vaultOverlay, #macOverlay, #pdfModal, #picView, .chip-pop';
 let _kbBack = null;
 document.addEventListener('focusin', e => { if (e.target && e.target.closest && !e.target.closest(KB_LAYERS) && e.target !== document.body) _kbBack = e.target; }, true);
-const KB_OPEN = '.save-dd, .copy-dd, .interest-dropdown, .group-add-dd.open, .abs-popup, .relevance-popup, #chatHist, #tokMenu.open, #readerMenu.open, #sfSheet.open, .sf-box.sugg-open, .sf-box.guide-open, .keys-help.open, #genericOverlay.open, #vaultOverlay.open, #macOverlay.open, #pdfModal.open, #picView.open';
+const KB_OPEN = '#refCard.open, .save-dd, .copy-dd, .interest-dropdown, .group-add-dd.open, .abs-popup, .relevance-popup, #chatHist, #tokMenu.open, #readerMenu.open, #sfSheet.open, .sf-box.sugg-open, .sf-box.guide-open, .keys-help.open, #genericOverlay.open, #vaultOverlay.open, #macOverlay.open, #pdfModal.open, #picView.open';
 function kbRefocus(fromClick) {
   setTimeout(() => {
     if (fromClick && document.querySelector(KB_OPEN)) return;   // still open (a list ticked in the save menu): focus stays in it
@@ -8417,6 +8451,7 @@ function runPendingNotes() {
   else if (p.action !== 'panel') editNote(p.action);
 }
 function closeReader() {
+  if (history.state && history.state.pdfFrom) { history.back(); return; }   // after a link inside the PDF: back to where it was (PDF LINKS)
   if (history.length > 1 && _reader.under !== null) history.go(_reader.notesStep && /\/notes$/.test(location.hash) ? -2 : -1);   // over the notes step too
   else location.hash = _reader.paper && _reader.paper.uploaded ? '#library' : '#paper/' + encodeURIComponent(_reader.paper ? paperKey(_reader.paper) : '');
 }
@@ -8426,7 +8461,7 @@ function hideReader() {
   videoClose();
   endAdjust(true);
   finishNotesEdit();
-  closeAnnoCard(); hideSelBar(); closeCiteDD(); endInk(); exitZen(true);
+  closeAnnoCard(); refCardClose(); hideSelBar(); closeCiteDD(); endInk(); exitZen(true);
   const wasOpen = el.classList.contains('open');
   if (!wasOpen && _reader.leaveClear) return;   // already on its way out
   el.classList.remove('open');
@@ -8634,6 +8669,7 @@ async function layoutReader(restore) {
     updateReaderPageNo();
     renderInkBar();   // the paper's area moved (panel opened/closed): keep the Pencil's tools centred over it
     glideFromView(before);
+    refPlace(); readerBackLabel();
     return;
   }
   // otherwise keep the exact reading position, and show the old pixels (stretched) until each page is redrawn sharp
@@ -8666,6 +8702,8 @@ async function layoutReader(restore) {
   updateReaderPageNo();
   renderInkBar();
   glideFromView(before);
+  if (restore && history.state && history.state.pdfPos) readerGoTo(history.state.pdfPos, history.state.pdfPos.pad || 0);   // back to a place kept in history (PDF LINKS)
+  refPlace(); readerBackLabel();   // (the card's page was redrawn: it goes)
 }
 async function drawReaderPage(div) {
   if (div.dataset.drawn) return;
@@ -8686,8 +8724,12 @@ async function drawReaderPage(div) {
   canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px';
   div.style.width = cssW + 'px'; div.style.height = cssH + 'px';
   const sx = canvas.width / vp.width, sy = canvas.height / vp.height;
+  const linksP = pageLinks(_reader.doc, page);   // the paper's own links (PDF LINKS), read while it draws
   await page.render({ canvasContext: canvas.getContext('2d', { alpha: false }), viewport: vp, transform: [sx, 0, 0, sy, 0, 0] }).promise;
   if (token !== _reader.token) return;
+  const links = await linksP;
+  if (token !== _reader.token) return;
+  paintLinks(canvas, links);
   if (!div.querySelector('canvas.stale') && !reduceMotion()) { canvas.classList.add('page-in'); canvas.addEventListener('animationend', () => canvas.classList.remove('page-in'), { once: true }); }   // drawn off screen, then shown whole: a first draw fades in; a redraw just sharpens
   div.appendChild(canvas);
   div.querySelectorAll('canvas.stale').forEach(c => { c.width = 0; c.height = 0; c.remove(); });   // the sharp page is ready
@@ -8696,11 +8738,14 @@ async function drawReaderPage(div) {
   div.style.setProperty('--scale-factor', _reader.scale);
   div.appendChild(tl);
   renderAnnoLayer(div);
+  delete div._marked;
+  plShowPage(div, canvas, links);
   try {
     const tc = await page.getTextContent();
     await new lib.TextLayer({ textContentSource: tc, container: tl, viewport: vp }).render();
-    if (token === _reader.token) alignTextLayer(tl, tc, page);
+    if (token === _reader.token) { alignTextLayer(tl, tc, page); plMarkPage(div); }
   } catch (e) {}
+  plAnalyze(_reader.doc);
 }
 /* PDF.js lays each line of invisible, selectable text in a stand-in font (often sans-serif) and stretches it to
    the line's width, so inside a line the characters drift from the letters on the page by up to a character,
@@ -10745,6 +10790,8 @@ const pressClosesCard = e => !!(_acPress && _acPress.id === e.pointerId);
       const under = document.elementFromPoint(e.clientX, e.clientY), pg = under && under.closest && under.closest('.reader-page');
       if (moved) return;
       if (!pg) { if (_acId) closeAnnoCard(); else toggleZenChrome(); return; }   // the grey between pages
+      const ln = linkAt(pg, e.clientX, e.clientY, e.pointerType === 'mouse' ? 2 : 10);
+      if (ln) { if (_acId) closeAnnoCard(); followLink(ln, pg); return; }   // the paper's own link (PDF LINKS)
       const a = annoAt(pg, e.clientX, e.clientY);
       const cardWasOpen = !!_acId;
       if (a) openAnnoCard(a.id, e.pointerType === 'mouse'); else closeAnnoCard();   // mouse: ready to type; touch: no keyboard popping up
@@ -10785,6 +10832,647 @@ const pressClosesCard = e => !!(_acPress && _acPress.id === e.pointerId);
     const card = document.getElementById('annoCard');
     if (_acId && !card.contains(e.target) && !e.target.closest('.reader-page') && !e.target.closest('.rp-item')) closeAnnoCard();
   });
+})();
+
+
+/* ===== PDF LINKS =====
+   The paper's own links work in the reader, and look like links: blue and underlined, as in Google Scholar's reader.
+   - A citation ("[12]", "Smith et al., 2020") opens a card with the reference: as your library has it (its label,
+     takeaway, Open, Read the PDF) when it's there, else its title, authors and venue with Google Scholar, arXiv and
+     Add to library. On a Mac, resting the pointer on a citation shows the card, and a click keeps it; on a touch
+     screen a tap opens it. A pinned card is a menu (POPOVERS): a tap elsewhere, Esc or the citation again closes it.
+   - A link to a figure, section, equation or page goes there, and Back (the browser's, or the reader's, which then
+     says "Back to p. N") comes back. A web link opens in a new tab.
+   - Which entry a citation means: a hyperref citation names its place in the bibliography; the entry there is read
+     from the PDF's words (plBibliography), once per PDF, in the background after it opens. Papers whose citations
+     aren't links (many IEEE and IFAC ones) get their "[12]"s found in the text, when the bibliography is numbered.
+   - The blue is painted into the page's pixels (paintLinks), so the paper's own link colours and dark pages both come
+     out right; the underline is drawn over it (.linkLayer). */
+/* --- PDF LINKS: reading the bibliography (no DOM here) --- */
+const plFold = s => (s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const PL_ACCENTS = { '¨': '̈', '´': '́', '`': '̀', 'ˆ': '̂', '˜': '̃', '˘': '̆', 'ˇ': '̌', '¸': '̧', '˚': '̊' };
+/* a line's words: items on one baseline, never across a column's gutter. TeX's spacing accents come apart from their
+   letter ("Allg¨ ower"): they go back on it */
+function plLines(tc, view) {
+  const x0 = view[0], W = view[2] - view[0], ph = view[3] - view[1], mid = x0 + W / 2;
+  const items = tc.items.filter(it => it.str && it.str.trim()).map(it => ({ s: it.str, x: it.transform[4], y: it.transform[5], w: it.width, h: Math.abs(it.transform[3]) || it.height || 0 }));
+  const body = items.filter(it => it.w > 2);
+  const crossing = body.filter(it => it.x < mid - 4 && it.x + it.w > mid + 4).length;
+  const twoCol = body.length > 20 && crossing / body.length < 0.04 && body.filter(it => it.x + it.w <= mid + 4).length > 10 && body.filter(it => it.x >= mid - 4).length > 10;
+  const colOf = it => twoCol && it.x >= mid - 4 ? 1 : 0;
+  // rows first (items within a fraction of a line of each other's baseline), then each row split at wide gaps
+  items.sort((a, b) => colOf(a) - colOf(b) || b.y - a.y);
+  const rows = [];
+  for (const it of items) {
+    const c = colOf(it), r = rows[rows.length - 1];
+    if (r && r.col === c && Math.abs(r.y - it.y) < Math.max(1.5, it.h * 0.4)) r.items.push(it);
+    else rows.push({ col: c, y: it.y, items: [it] });
+  }
+  const lines = [];
+  rows.forEach(r => {
+    r.items.sort((a, b) => a.x - b.x);
+    let ln = null;
+    for (const it of r.items) {
+      if (ln && it.x - ln.x1 < Math.max(12, it.h * 1.5)) { ln.items.push(it); ln.x1 = Math.max(ln.x1, it.x + it.w); ln.h = Math.max(ln.h, it.h); }
+      else lines.push(ln = { col: r.col, y: r.y, x0: it.x, x1: it.x + it.w, h: it.h, items: [it] });
+    }
+  });
+  lines.forEach(l => {
+    l.items.sort((a, b) => a.x - b.x);
+    l.x0 = l.items[0].x;
+    l.t = l.items.reduce((t, it, i) => {
+      const p = l.items[i - 1];
+      return t + (i && it.x - (p.x + p.w) > it.h * 0.12 && !/\s$/.test(t) && !/^\s/.test(it.s) ? ' ' : '') + it.s;
+    }, '').replace(/([¨´`ˆ˜˘ˇ¸˚])\s?([A-Za-z])/g, (m, a, c) => (c + PL_ACCENTS[a]).normalize('NFC')).replace(/[¨´ˆ˜˘ˇ¸˚]/g, '').replace(/\s+/g, ' ').trim();
+    l.edge = l.y > view[3] - ph * 0.075 || l.y < view[1] + ph * 0.075;
+  });
+  // a running head or page number: in the page's top or bottom margin, and apart from the text in its column
+  [0, 1].forEach(c => {
+    const col = lines.filter(l => l.col === c);
+    col.forEach(l => {
+      if (!l.edge) return;
+      const gap = Math.min(...col.map(m => Math.abs(m.y - l.y)).filter(d => d > 1), Infinity);   // to the nearest other row
+      l.margin = gap > l.h * 1.9;
+    });
+  });
+  return { lines, twoCol, mid };
+}
+/* a word broken at a line's end loses its hyphen ("rein-forcement"), except where the hyphen is the word's own: a compound
+   whose second half is one of the usual ones ("sampling-based"), or one with another hyphen in it ("vision-language-action") */
+const PL_COMPOUND = /^(based|driven|aware|free|level|time|loop|scale|world|shot|step|horizon|language|action|conditioned|guided|informed|constrained|critical|efficient|agnostic|specific|invariant|dependent|varying|valued|order|dimensional|end|like|wise|oriented|centric|body|art|term|range|task|agent|modal|view|source|world|policy|tuning|training|learning|robot|human|scale|play|domain|space|state|data|making|inspired|consistent|preserving|avoid|reach|layer|stage|agent|parametric)$/;
+const PL_HEAD = /^((\d+|[IVX]+|[A-Z])\.?)?(references|bibliography|literaturecited|workscited|referencesandnotes|citedliterature)$/i;
+/* The bibliography: where it starts (the first entry a citation link points at; else its heading; else a "[1]" with a
+   "[2]" after it), and its entries, told apart by their labels ("[12]", "12."), by hanging indents, or by the space
+   between them. pages: [{ n, view, lines, twoCol, mid }]; at: where the citation links point ({ page, x, y }) */
+function plBibliography(pages, at) {
+  const all = [];
+  pages.forEach(P => P.lines.forEach(l => { l.page = P.n; all.push(l); }));
+  let from = -1;
+  if (at.length) {
+    const colOf = d => { const P = pages[d.page - 1]; return P && P.twoCol && d.x != null && d.x >= P.mid - 4 ? 1 : 0; };
+    const first = at.filter(d => d.y != null).sort((a, b) => a.page - b.page || colOf(a) - colOf(b) || b.y - a.y)[0];
+    if (first) from = all.findIndex(l => l.page === first.page && l.col === colOf(first) && l.y <= first.y + 2);
+  }
+  if (from < 0) {
+    const h = all.findIndex(l => l.t.length < 40 && PL_HEAD.test(l.t.replace(/[\s.:]/g, '')));
+    if (h >= 0) from = h + 1;
+  }
+  if (from < 0) from = all.findIndex((l, i) => /^\[1\]/.test(l.t) && all.slice(i + 1, i + 40).some(m => /^\[2\]/.test(m.t)));
+  if (from < 0) return null;
+  // the body's line height: the commonest among the first lines
+  const hs = {};
+  all.slice(from, from + 80).forEach(l => { if (!l.edge) { const k = l.h.toFixed(1); hs[k] = (hs[k] || 0) + 1; } });
+  const H = +((Object.entries(hs).sort((a, b) => b[1] - a[1])[0] || ['10'])[0]);
+  const lines = [], gaps = [];
+  for (let i = from; i < all.length; i++) {
+    const l = all[i];
+    if (l.margin || /^\d{1,4}$/.test(l.t)) continue;                                        // a running head or page number
+    if (l.t.length < 40 && PL_HEAD.test(l.t.replace(/[\s.:]/g, ''))) { lines.length = 0; gaps.length = 0; continue; }   // its heading: it starts after it
+    if (l.h > H * 1.15 && l.t.length >= 3 && lines.length > 3) break;                    // a heading after it ends it
+    if (lines.length > 3 && /^(appendix|appendices|supplementary material)\b/i.test(l.t)) break;
+    const p = lines[lines.length - 1];
+    if (p && p.page === l.page && p.col === l.col && p.y > l.y) {
+      const gap = p.y - l.y, sorted = gaps.slice().sort((a, b) => a - b), med = sorted[sorted.length >> 1];
+      if (gaps.length >= 6 && gap > med * 3.5 && gap > H * 3) break;                       // a wide gap: the bibliography has ended
+      gaps.push(gap);
+    }
+    lines.push(l);
+  }
+  if (!lines.length) return null;
+  const lab = l => (l.t.match(/^\[(\d{1,3}|[A-Za-z][\w+.\-]{0,12}\d{2}[a-z]?)\]/) || l.t.match(/^(\d{1,3})\.\s+\S/) || [])[1];
+  const numbered = lines.filter(l => /^\[\d{1,3}\]/.test(l.t) || /^\d{1,3}\.\s/.test(l.t)).length >= Math.min(4, lines.length / 5);
+  const entries = [];
+  if (numbered) {
+    lines.forEach(l => { const k = lab(l); if (k || !entries.length) entries.push({ label: k || null, lines: [l] }); else entries[entries.length - 1].lines.push(l); });
+  } else {
+    // an entry starts at the column's left edge (hanging indents); without them, after a wider gap
+    const left = {};
+    lines.forEach(l => { const k = l.page + ':' + l.col; left[k] = Math.min(left[k] ?? 1e9, l.x0); });
+    const atLeft = l => l.x0 - left[l.page + ':' + l.col] < 2.5;
+    const hanging = lines.filter(atLeft).length < lines.length * 0.75;
+    const gaps = [];
+    lines.forEach((l, i) => { const p = lines[i - 1]; if (p && p.page === l.page && p.col === l.col) gaps.push(p.y - l.y); });
+    gaps.sort((a, b) => a - b);
+    const lineGap = gaps[Math.floor(gaps.length * 0.3)] || H * 1.2;
+    lines.forEach((l, i) => {
+      const p = lines[i - 1], gap = p && p.page === l.page && p.col === l.col ? p.y - l.y : null;
+      if (!entries.length || (hanging ? atLeft(l) : gap == null || gap > lineGap + 1.2)) entries.push({ label: null, lines: [l] });
+      else entries[entries.length - 1].lines.push(l);
+    });
+  }
+  entries.forEach(e => {
+    e.lines = e.lines.slice(0, 16);
+    e.text = e.lines.map(l => l.t).join('\n').replace(/([–—])\n/g, '$1').replace(/(\p{L})-\n(?=\p{Lu})/gu, '$1-').replace(/(\p{L})-\n(\p{Ll}+)/gu, (m, c, w, i, s) => c + (PL_COMPOUND.test(w) || /-\S*$/.test(s.slice(Math.max(0, i - 30), i + 1)) ? '-' : '') + w).replace(/\s+/g, ' ').trim();
+    e.page = e.lines[0].page; e.y = e.lines[0].y; e.col = e.lines[0].col;
+  });
+  const byLabel = new Map();
+  entries.forEach(e => { if (e.label && !byLabel.has(e.label)) byLabel.set(e.label, e); });
+  // where it lies on each page and column: a "[3]" there is a label, not a citation, and a link there is a citation
+  const region = {};
+  lines.forEach(l => { const k = l.page + ':' + l.col, r = region[k]; region[k] = r ? [Math.min(r[0], l.y), Math.max(r[1], l.y + l.h)] : [l.y, l.y + l.h]; });
+  return { entries, numbered, H, byLabel, region };
+}
+function plInBib(bib, page, col, y) {
+  const r = bib && bib.region[page + ':' + col];
+  return !!r && y >= r[0] - bib.H * 0.5 && y <= r[1] + bib.H * 2.5;
+}
+const PL_NOT_NAMES = new Set(['and', 'the', 'for', 'with', 'from', 'see', 'also', 'cite', 'eqn', 'fig', 'sec', 'table']);
+/* Which entry a citation link points at: entries starting near its destination, the likeliest first by what the citation
+   says (its number, or its authors' names and year, also in the destination's name, often like "smith2020deep") */
+function plPickEntry(bib, dest, said, twoColMid) {
+  const H = bib.H, near = bib.entries.filter(e => e.page === dest.page && e.y <= dest.y + H * 0.8 && e.y >= dest.y - H * 3.2);
+  if (!near.length) return null;
+  const f = plFold(said), num = (said.match(/^\D*?(\d{1,3})\D*$/) || [])[1];
+  const words = (f.match(/\p{L}{3,}/gu) || []).filter(w => !PL_NOT_NAMES.has(w)), years = f.match(/(?:19|20)\d{2}/g) || [];
+  const col = twoColMid != null && dest.x != null ? (dest.x >= twoColMid - 4 ? 1 : 0) : null;
+  const score = e => {
+    const head = plFold(e.text.slice(0, 100));
+    let s = 0;
+    if (num && e.label === num) s += 6;
+    if (words.some(w => head.includes(w))) s += 3;
+    if (years.some(y => e.text.includes(y))) s += 1;
+    if (col != null && e.col === col) s += 0.5;
+    s -= Math.abs(dest.y - e.y) / (H * 10);
+    if (e.y > dest.y + H * 0.3) s -= 1;   // above the anchor: unlikely
+    return s;
+  };
+  return near.map(e => [score(e), e]).sort((a, b) => b[0] - a[0])[0][1];
+}
+
+/* --- a reference's parts: title, authors, venue, year, and its arXiv id or DOI; null parts when unsure --- */
+const PL_ABBR = /^(lett|jr|sr|vs|st|dr|mr|ms|proc|conf|int|intl|trans|j|vol|vols|no|nos|pp|ed|eds|inc|univ|dept|fig|eq|ser|rep|tech|symp|assoc|natl|soc|comput|syst|eng|mach|learn|res|robot|autom|ieee|acm|corr)$/i;
+function plSentences(t) {   // splits at ". " / "? " / "! ", not after an initial or a usual abbreviation
+  const out = []; let start = 0;
+  const re = /([.?!])\s+(?=[\p{Lu}\d“"'(\[]|arXiv|arxiv|https?:|doi:)/gu;
+  let m;
+  while ((m = re.exec(t))) {
+    const before = t.slice(start, m.index), word = (before.match(/([\p{L}]+)$/u) || [])[1] || '';
+    if (m[1] === '.' && (/^\p{Lu}$/u.test(word) || PL_ABBR.test(word))) continue;
+    out.push(t.slice(start, m.index + 1).trim()); start = m.index + m[0].length;
+  }
+  out.push(t.slice(start).trim());
+  return out.filter(Boolean);
+}
+const PL_SURNAME_FIRST = /^(?:(?:and\s|&\s)?[\p{Lu}][\p{L}'’`\-]+(?:\s(?:van|von|de|der|den|da|del|di|la|le|du|dos)\b)?(?:\s[\p{Lu}][\p{L}'’`\-]+)*,\s(?:[\p{Lu}][\p{Ll}]?\.\s?-?\s?){1,4}(?:,\s|\s(?=and\s|&\s|et al))?)+(?:(?:and\s)?(?:others|et al\.?))?/u;
+function parseRef(raw) {
+  let t = raw.replace(/^\s*(\[[^\]]{1,14}\]|\d{1,3}\.)\s*/, '').replace(/\s+/g, ' ').trim();
+  const ref = { text: t, title: null, authors: null, venue: null, year: null };
+  ref.arxiv = ((t.match(/arXiv\s*(?:preprint\s*)?(?:arXiv)?[:\s]*(\d{4}\.\d{4,5})/i) || t.match(/arxiv\.org\/(?:abs|pdf)\/\s?(\d{4}\.\d{4,5})/i) || [])[1]) || null;
+  ref.doi = ((t.match(/\b(10\.\d{4,9}\/[^\s,;]+?)(?=[.,;]?(?:\s|$))/) || [])[1]) || null;
+  const years = t.match(/\b(19[5-9]\d|20[0-4]\d)(?=[a-z]?\b)/g);
+  ref.year = years ? years[years.length - 1] : null;
+  let authors = null, title = null, rest = '';
+  const q = t.match(/[“"]([^”"]{6,}?)[,.]?\s?[”"]/);
+  if (q && plSentences(t.slice(0, q.index)).length <= 1) { authors = t.slice(0, q.index); title = q[1]; rest = t.slice(q.index + q[0].length); }
+  else {
+    let body = t;
+    const sf = t.match(PL_SURNAME_FIRST);
+    const colon = t.match(/^(.{3,400}?(?:\p{Lu}\.|et al\.)):\s/u);
+    const apa = t.match(/^(.{3,400}?)\(((?:19|20)\d{2})[a-z]?\)[.,]?\s/u);
+    if (colon && !/[.?!]\s\p{Lu}\p{Ll}+\s\p{Ll}/u.test(colon[1])) { authors = colon[1]; body = t.slice(colon[0].length); }
+    else if (apa) { authors = apa[1]; body = t.slice(apa[0].length); }
+    else if (sf && sf[0].length > 4) { authors = sf[0]; body = t.slice(sf[0].length).replace(/^[\s.,]+/, ''); }
+    const s = plSentences(body);
+    if (authors == null) { authors = s.shift() || ''; }
+    title = s.shift() || null; rest = s.join(' ');
+  }
+  if (title) title = title.replace(/^[\s,.:;]+|[\s,.:;]+$/g, '').replace(/^In:?\s/, '');
+  // a title has a few words, doesn't look like a venue or a list of names, and isn't the whole reference
+  const words = title ? title.split(/\s+/).length : 0;
+  const venueish = title && (/^(in |proceedings|proc\.|arxiv|advances in|journal|ieee trans|vol\.|pp\.|https?:|conference on|international conference|workshop|robotics: science)/i.test(title) || /\bpages?\s\d|\bpp\.\s?\d|\bvol\.\s?\d|,\s(19|20)\d{2}$/i.test(title));
+  const namey = title && /^(?:[\p{Lu}]\.\s?)+[\p{Lu}][\p{Ll}]+(?:,|\sand\s)/u.test(title);
+  if (!title || words < 2 || title.length > 260 || venueish || namey || !authors || authors.length > 900 || /\d{4}\.\d{4,5}/.test(title)) return ref;
+  ref.title = title;
+  // authors, short: the first three names, then "et al."
+  const a = authors.replace(/[,.\s]+$/, '').replace(/\(((?:19|20)\d{2})[a-z]?\)\.?$/, '').trim();
+  let names;
+  if (PL_SURNAME_FIRST.test(a + ', ')) names = (a.match(/[\p{Lu}][\p{L}'’`\-]+(?:\s[\p{Lu}][\p{L}'’`\-]+)*(?=,\s(?:[\p{Lu}][\p{Ll}]?\.))/gu) || []);
+  else names = a.split(/,\s(?:and\s|&\s)?|\s(?:and|&)\s/).map(x => x.trim()).filter(x => x && x.length < 50);
+  const etal = /et al/.test(a) || names.length > 3;
+  names = names.map(x => x.replace(/,?\s*et al\.?$/, '').trim()).filter(x => x && !/^et al/.test(x)).slice(0, 3);
+  ref.authors = names.length ? names.join(', ') + (etal ? ' et al.' : '') : null;
+  ref.firstAuthor = names.length ? names[0].split(/\s+/).pop() : null;
+  // venue: its abbreviation when it gives one ("(NeurIPS)"), arXiv, or the start of what follows the title
+  const r = rest.replace(/^[\s,.]+/, '').replace(/^In:?\s+/i, '');
+  const ab = r.match(/\(([A-Z][A-Za-z\-]{1,10}(?:\s?'?\d{2,4})?)\)/);
+  if (/arxiv/i.test(r) && !ab) ref.venue = 'arXiv';
+  else if (ab && !/^(Vol|No|Online)$/i.test(ab[1])) ref.venue = ab[1];
+  else {
+    const v = (plSentences(r.replace(/^(the\s)?(proceedings|proc\.?)(\s+of)?(\s+the)?\s+/i, ''))[0] || '').split(/,\s|\s\(|:\s?\d|\.\s(?=\d)|\.$/)[0].replace(/\b(19|20)\d{2}\b/g, '').replace(/^\d+(st|nd|rd|th)?\s/, '').replace(/[\s.]+$/, '').trim();
+    ref.venue = v && v.length >= 2 && v.length <= 60 && !/^(pages?|pp|vol|volume|https?|doi|url)\b/i.test(v) ? v : null;
+  }
+  return ref;
+}
+
+/* --- per PDF: its links, page by page, and (read once, in the background) its bibliography --- */
+const _pl = new WeakMap();   // doc -> { annots: Map(page -> Promise<links>), dests: Map, ana: Promise, done: analysis }
+function plDoc(doc) { let s = _pl.get(doc); if (!s) _pl.set(doc, s = { annots: new Map(), dests: new Map(), ana: null, done: null }); return s; }
+const PL_MAX_H = 30;   // a link box taller than this (in points) is a picture or a block of text, not words: left alone
+/* A page's links, as boxes in fractions of the page (like highlights): { page, rects, dest } or { page, rects, url } */
+function pageLinks(doc, page) {
+  const s = plDoc(doc), n = page.pageNumber;
+  if (!s.annots.has(n)) s.annots.set(n, page.getAnnotations({ intent: 'display' }).then(list => {
+    const [x0, y0, x1, y1] = page.view, W = x1 - x0, H = y1 - y0;
+    const box = (a, b, c, d) => [(Math.min(a, c) - x0) / W, (y1 - Math.max(b, d)) / H, Math.abs(c - a) / W, Math.abs(d - b) / H];
+    return list.filter(a => a.subtype === 'Link' && (a.dest || /^(https?:|mailto:)/i.test(a.url || a.unsafeUrl || ''))).map(a => {
+      let rects = [];
+      const q = a.quadPoints;   // a link over several lines: a box per line
+      if (q && q.length && typeof q[0] === 'number') for (let i = 0; i + 7 < q.length; i += 8) {
+        const xs = [q[i], q[i + 2], q[i + 4], q[i + 6]], ys = [q[i + 1], q[i + 3], q[i + 5], q[i + 7]];
+        rects.push(box(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)));
+      }
+      if (!rects.length) rects = [box(a.rect[0], a.rect[1], a.rect[2], a.rect[3])];
+      rects = rects.filter(r => r[2] > 0 && r[3] > 0 && r[3] * H <= PL_MAX_H && r[2] < 0.95);
+      return rects.length ? { page: n, rects, dest: a.dest || null, url: a.dest ? null : (a.url || a.unsafeUrl) } : null;
+    }).filter(Boolean);
+  }).catch(() => []));
+  return s.annots.get(n);
+}
+async function plResolve(doc, d) {
+  const s = plDoc(doc), key = typeof d === 'string' ? d : JSON.stringify(d);
+  if (!s.dests.has(key)) s.dests.set(key, (async () => {
+    const arr = typeof d === 'string' ? await doc.getDestination(d) : d;
+    if (!Array.isArray(arr) || arr[0] == null) return null;
+    const page = typeof arr[0] === 'object' ? (await doc.getPageIndex(arr[0])) + 1 : arr[0] + 1, mode = arr[1] && arr[1].name;
+    return { page, x: mode === 'XYZ' ? arr[2] : null, y: mode === 'XYZ' ? arr[3] : (mode === 'FitH' || mode === 'FitBH') ? arr[2] : null };
+  })().catch(() => null));
+  return s.dests.get(key);
+}
+/* Reads every page's words and links once, after the first pages are drawn: the bibliography, where its entries are,
+   and which links are citations. Pages already drawn then get their "[12]"s, in papers without citation links. */
+function plAnalyze(doc) {
+  const s = plDoc(doc);
+  if (!s.ana) s.ana = new Promise(r => setTimeout(r, 1200)).then(() => plRead(doc)).then(A => {
+    s.done = A;
+    if (A && _reader.doc === doc) document.querySelectorAll('#readerBody .reader-page').forEach(div => { if (div._links) plMarkPage(div); });
+    return A;
+  }).catch(e => { if (_reader.doc === doc) console.warn('PDF links:', e); return null; });   // (closed while it was read: nothing to say)
+  return s.ana;
+}
+async function plRead(doc) {
+  const pages = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const page = await doc.getPage(n);
+    const [tc, links] = await Promise.all([page.getTextContent(), pageLinks(doc, page)]);
+    pages.push({ n, view: page.view, links, ...plLines(tc, page.view) });
+  }
+  const named = [...new Set(pages.flatMap(P => P.links.map(l => l.dest)).filter(d => typeof d === 'string' && /^cite\./i.test(d)))];
+  const at = (await Promise.all(named.map(d => plResolve(doc, d)))).filter(d => d && d.y != null);
+  const bib = plBibliography(pages, at);
+  // which links are citations: hyperref names them; other links count when they land in the bibliography
+  for (const P of pages) for (const l of P.links) {
+    if (!l.dest) continue;
+    if (typeof l.dest === 'string' && /^cite\./i.test(l.dest)) { l.cite = true; continue; }
+    const d = await plResolve(doc, l.dest), T = d && pages[d.page - 1];
+    l.cite = !!(bib && d && d.y != null && T && plInBib(bib, d.page, T.twoCol && d.x != null && d.x >= T.mid - 4 ? 1 : 0, d.y));
+  }
+  // papers whose citations aren't links: their "[12]"s are found in the text, when the bibliography is numbered
+  const markers = !!bib && bib.numbered && !pages.some(P => P.links.some(l => l.cite));
+  return { pages, bib, markers };
+}
+/* What a citation link says: the words under it ("12", "Smith et al., 2020"), for telling entries apart */
+function plLinkText(A, ln) {
+  const P = A.pages[ln.page - 1], r = ln.rects[0];
+  if (!P) return '';
+  const [x0, , x1, y1] = P.view, W = x1 - x0, H = y1 - P.view[1];
+  const ax = x0 + r[0] * W, bx = ax + r[2] * W, top = y1 - r[1] * H, bottom = top - r[3] * H;
+  let s = '';
+  for (const l of P.lines) for (const it of l.items) {
+    if (it.y < bottom - 2 || it.y > top + 1) continue;
+    const n = it.s.length, cw = it.w / Math.max(1, n);
+    for (let i = 0; i < n; i++) { const cx = it.x + cw * (i + 0.5); if (cx >= ax && cx <= bx) s += it.s[i]; }
+  }
+  return s.trim();
+}
+/* The bibliography entry a citation means (null: it couldn't be read) */
+async function plEntry(doc, ln) {
+  const A = await plAnalyze(doc);
+  if (!A || !A.bib) return null;
+  if (ln.label) return A.bib.byLabel.get(ln.label) || null;
+  const d = await plResolve(doc, ln.dest), P = d && A.pages[d.page - 1];
+  if (!d || d.y == null || !P) return null;
+  const said = plLinkText(A, ln) + ' ' + (typeof ln.dest === 'string' ? ln.dest.replace(/^cite\./i, '').replace(/(\d{4})/, ' $1 ') : '');
+  return plPickEntry(A.bib, d, said, P.twoCol ? P.mid : null);
+}
+
+/* --- drawing them: blue words, underlined --- */
+/* A link's words turn blue in the page's own pixels: each pixel keeps how much ink it has against the lightest pixel
+   in the box (the paper), and takes the link colour in that measure. Black, grey and the paper's own link colours all
+   come out the same blue, the paper stays as it was, and dark pages invert it like everything else. */
+const PL_BLUE = [21, 88, 214];
+function paintLinks(canvas, links) {
+  const ctx = canvas.getContext('2d'), done = canvas._plDone || (canvas._plDone = new Set());
+  if (!ctx) return;
+  for (const l of links) for (const r of l.rects) {
+    const key = r.join(',');
+    if (done.has(key)) continue;
+    done.add(key);
+    const x = Math.max(0, Math.floor(r[0] * canvas.width)), y = Math.max(0, Math.floor(r[1] * canvas.height));
+    const w = Math.min(canvas.width - x, Math.ceil(r[2] * canvas.width) + 1), h = Math.min(canvas.height - y, Math.ceil(r[3] * canvas.height) + 1);
+    if (w <= 0 || h <= 0) continue;
+    const img = ctx.getImageData(x, y, w, h), d = img.data;
+    let bg = 0, bi = 0;
+    for (let i = 0; i < d.length; i += 4) { const v = Math.min(d[i], d[i + 1], d[i + 2]); if (v > bg) { bg = v; bi = i; } }
+    if (bg < 128) continue;   // no paper in the box to tell ink from (a link over a dark figure): left as it is
+    const pr = d[bi], pg = d[bi + 1], pb = d[bi + 2];
+    for (let i = 0; i < d.length; i += 4) {
+      const ink = Math.min(1, (bg - Math.min(d[i], d[i + 1], d[i + 2])) / bg);
+      if (ink <= 0.02) continue;
+      d[i] = pr + (PL_BLUE[0] - pr) * ink; d[i + 1] = pg + (PL_BLUE[1] - pg) * ink; d[i + 2] = pb + (PL_BLUE[2] - pb) * ink;
+    }
+    ctx.putImageData(img, x, y);
+  }
+}
+function drawLinkLayer(div) {
+  let layer = div.querySelector('.linkLayer');
+  if (!layer) {
+    layer = document.createElement('div'); layer.className = 'linkLayer';
+    div.insertBefore(layer, div.querySelector('.annoLayer, .textLayer'));
+  }
+  layer.innerHTML = (div._links || []).map((l, i) => l.rects.map(r => `<div class="pdf-link${_ref && _ref.ln === l ? ' on' : ''}" data-i="${i}" style="left:${r[0] * 100}%;top:${r[1] * 100}%;width:${r[2] * 100}%;height:${r[3] * 100}%"></div>`).join('')).join('');
+}
+/* A drawn page: its links shown, and once the bibliography is read, its "[12]"s (papers without citation links) */
+function plShowPage(div, canvas, links) {
+  div._links = links.slice();
+  paintLinks(canvas, links);
+  drawLinkLayer(div);
+}
+function plMarkPage(div) {
+  const s = _reader.doc && plDoc(_reader.doc), A = s && s.done;
+  if (!A || !A.markers || div._marked || !div.querySelector('.textLayer span')) return;
+  div._marked = true;
+  const found = plMarkers(div, A);
+  if (!found.length) return;
+  div._links = (div._links || []).concat(found);
+  const canvas = div.querySelector('canvas:not(.stale)');
+  if (canvas) paintLinks(canvas, found);
+  drawLinkLayer(div);
+}
+/* "[3]", "[3, 7]", "[3–7]" in the text, where 3 and 7 are entries of the (numbered) bibliography; each number is its own
+   link. Found in the drawn text, so each box sits on its digits exactly. Not in the bibliography itself (its labels). */
+function plMarkers(div, A) {
+  const n = +div.dataset.page, P = A.pages[n - 1], pr = div.getBoundingClientRect(), out = [];
+  if (!P || !pr.width) return out;
+  const [x0, y0, x1, y1] = P.view, W = x1 - x0, H = y1 - y0;
+  div.querySelectorAll('.textLayer span').forEach(sp => {
+    const t = sp.firstChild;
+    if (!t || t.nodeType !== 3 || t.data.indexOf('[') < 0) return;
+    for (const m of t.data.matchAll(/\[(\d{1,3}(?:\s*[,;–—-]\s*\d{1,3})*)\]/g)) {
+      for (const k of m[1].matchAll(/\d{1,3}/g)) {
+        if (!A.bib.byLabel.has(k[0])) continue;
+        const at = m.index + 1 + k.index, rg = document.createRange();
+        rg.setStart(t, at); rg.setEnd(t, at + k[0].length);
+        const b = rg.getBoundingClientRect();
+        if (!b.width) continue;
+        const r = [(b.left - pr.left) / pr.width, (b.top - pr.top) / pr.height, b.width / pr.width, b.height / pr.height];
+        const px = x0 + r[0] * W, py = y1 - (r[1] + r[3]) * H, col = P.twoCol && px >= P.mid - 4 ? 1 : 0;
+        if (plInBib(A.bib, n, col, py)) continue;
+        out.push({ page: n, rects: [r], label: k[0], cite: true });
+      }
+    }
+  });
+  return out;
+}
+/* The link under a point on a page (pad: how far around a link still counts, more for a finger) */
+function linkAt(pageDiv, clientX, clientY, pad) {
+  const list = pageDiv._links;
+  if (!list || !list.length) return null;
+  const pr = pageDiv.getBoundingClientRect(), x = (clientX - pr.left) / pr.width, y = (clientY - pr.top) / pr.height;
+  const px = pad / pr.width, py = pad / pr.height;
+  let best = null, bestD = Infinity;
+  for (const l of list) for (const r of l.rects) {
+    const dx = Math.max(r[0] - x, 0, x - r[0] - r[2]) * pr.width, dy = Math.max(r[1] - y, 0, y - r[1] - r[3]) * pr.height;
+    if (dx > pad || dy > pad) continue;
+    const d = Math.hypot(dx, dy);
+    if (d < bestD) { bestD = d; best = l; }
+  }
+  return best;
+}
+function markLink(ln, cls, on) {   // with its other pieces on the page: "Chi et al.," and "2023" are two links to one entry
+  if (!ln) return;
+  const div = document.querySelector(`#readerBody .reader-page[data-page="${ln.page}"]`);
+  if (!div || !div._links) return;
+  const key = l => l.label ? 'n' + l.label : typeof l.dest === 'string' ? l.dest : l === ln ? 'self' : null;
+  const k = key(ln);
+  div._links.forEach((l, i) => {
+    if (l !== ln && !(l.page === ln.page && k && k !== 'self' && key(l) === k && Math.abs(l.rects[0][1] - ln.rects[0][1]) < 0.03)) return;
+    div.querySelectorAll(`.pdf-link[data-i="${i}"]`).forEach(el => el.classList.toggle(cls, on));
+  });
+}
+async function plIsCite(ln) {
+  if (ln.cite !== undefined) return ln.cite;
+  if (ln.url) return false;
+  if (typeof ln.dest === 'string' && /^cite\./i.test(ln.dest)) return true;
+  await plAnalyze(_reader.doc);
+  return !!ln.cite;
+}
+
+/* --- following one --- */
+async function followLink(ln, pg) {
+  if (ln.url) { window.open(ln.url, '_blank', 'noopener'); return; }
+  if (await plIsCite(ln)) { if (_ref && _ref.ln === ln) refPin(); else refCardOpen(ln, pg, true); return; }
+  pdfJump(ln.dest);
+}
+/* A link to a figure, section, equation or page: there, with Back to come back (the reader's Back says which page) */
+/* (measured on screen: a page's offsetTop counts from the reader, not from the scrolling area) */
+function readerPos() {
+  const body = document.getElementById('readerBody'), top = body.getBoundingClientRect().top;
+  const pages = [...body.querySelectorAll('.reader-page')], cur = pages.filter(d => d.getBoundingClientRect().top <= top + 1).pop() || pages[0];
+  if (!cur) return { page: 1, frac: 0 };
+  const r = cur.getBoundingClientRect();
+  return { page: +cur.dataset.page, frac: (top - r.top) / r.height };
+}
+function readerGoTo(pos, pad) {
+  const body = document.getElementById('readerBody'), div = body.querySelector(`.reader-page[data-page="${pos.page}"]`);
+  if (div) body.scrollTop += div.getBoundingClientRect().top - body.getBoundingClientRect().top + pos.frac * div.offsetHeight - (pad || 0);
+}
+async function pdfJump(dest) {
+  const doc = _reader.doc, d = await plResolve(doc, dest);
+  if (!d || doc !== _reader.doc) return;
+  const page = await doc.getPage(d.page), [, y0, , y1] = page.view;
+  const frac = d.y == null ? 0 : Math.max(0, Math.min(1, (y1 - d.y) / (y1 - y0)));
+  const from = readerPos();
+  history.replaceState({ ...(history.state || {}), pdfPos: from }, '');
+  history.pushState({ pdfPos: { page: d.page, frac, pad: 48 }, pdfFrom: from.page }, '');
+  readerGoTo({ page: d.page, frac }, 48);
+  readerBackLabel();
+  const div = document.querySelector(`#readerBody .reader-page[data-page="${d.page}"]`);
+  if (div) {   // where it landed, shown for a moment
+    const f = document.createElement('div');
+    f.className = 'pdf-flash'; f.style.top = `calc(${frac * 100}% - 4px)`;
+    div.appendChild(f);
+    setTimeout(() => f.remove(), 1600);
+  }
+}
+function readerBackLabel() {
+  const st = history.state, btn = document.querySelector('#reader .reader-back');
+  if (!btn) return;
+  const page = st && st.pdfFrom && _reader.doc ? st.pdfFrom : null;
+  btn.querySelector('span').textContent = page ? `Back to p. ${page}` : 'Back';
+  btn.setAttribute('aria-label', page ? `Back to page ${page}` : 'Back');
+}
+/* Back and Forward between places in the same PDF: the router has nothing to do (the address is the same) */
+window.addEventListener('popstate', () => {
+  const st = history.state;
+  if (!document.getElementById('reader').classList.contains('open') || location.hash !== _appliedHash) return;
+  refCardClose();
+  if (st && st.pdfPos && _reader.doc) readerGoTo(st.pdfPos, st.pdfPos.pad || 0);
+  readerBackLabel();
+});
+
+/* --- the reference card --- */
+let _ref = null, _refSeq = 0;   // { ln, pg, pinned, entry (undefined: still reading), seq }
+const RC_EXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+const RC_OPEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const RC_READ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M6.5 17A2.5 2.5 0 0 0 4 19.5 2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>';
+const RC_ADD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+function refCardOpen(ln, pg, pinned) {
+  if (_ref && _ref.ln === ln) { if (pinned) refPin(); return; }
+  if (_ref) refCardClose();
+  const card = document.getElementById('refCard'), doc = _reader.doc, seq = ++_refSeq;
+  _ref = { ln, pg, pinned: !!pinned, entry: undefined, seq };
+  card.classList.toggle('pinned', !!pinned);
+  markLink(ln, 'on', true);
+  refRender();
+  popIn(card);
+  refPlace();
+  plEntry(doc, ln).then(e => { if (_ref && _ref.seq === seq) { _ref.entry = e; refRender(); refPlace(); } });
+}
+function refPin() {
+  if (!_ref || _ref.pinned) return;
+  _ref.pinned = true;
+  document.getElementById('refCard').classList.add('pinned');
+}
+function refCardClose() {
+  if (!_ref) return;
+  markLink(_ref.ln, 'on', false);
+  _ref = null;
+  const card = document.getElementById('refCard');
+  card.classList.remove('pinned');
+  fadeAway(card);
+}
+/* Under the citation, its words in line with the card's (above it when there's no room below) */
+function refPlace() {
+  if (!_ref) return;
+  const card = document.getElementById('refCard'), div = _ref.pg;
+  if (!div || !div.isConnected) { refCardClose(); return; }
+  const pr = div.getBoundingClientRect(), r = _ref.ln.rects[0];
+  const a = { left: pr.left + r[0] * pr.width, top: pr.top + r[1] * pr.height, bottom: pr.top + (r[1] + r[3]) * pr.height };
+  if (readerPhone()) { card.style.left = ''; } else card.style.left = Math.max(12, Math.min(window.innerWidth - card.offsetWidth - 12, a.left - 15)) + 'px';
+  const h = card.offsetHeight, below = a.bottom + 8, ceil = document.getElementById('readerBody').getBoundingClientRect().top + 8;
+  card.style.top = (below + h <= window.innerHeight - 12 || a.top - 8 - h < ceil ? Math.max(ceil, Math.min(below, window.innerHeight - 12 - h)) : a.top - 8 - h) + 'px';
+}
+function refRender() {
+  if (!_ref) return;
+  document.getElementById('refCard').innerHTML = refCardHTML(_ref.entry);
+}
+function scholarUrl(ref, p) {
+  const title = (p && p.title) || ref.title, first = (p && (p.authors || '').split(',')[0].trim().split(/\s+/).pop()) || ref.firstAuthor || '';
+  const q = title ? title + (first ? ' ' + first : '') : ref.text.split(/\s+/).slice(0, 30).join(' ');
+  return 'https://scholar.google.com/scholar?q=' + encodeURIComponent(q);
+}
+function refCardHTML(e) {
+  if (e === undefined) return '<div class="rc-skel" aria-label="Reading the reference"><i style="width:86%"></i><i style="width:58%"></i><i class="sm" style="width:44%"></i><i class="act" style="width:30%"></i></div>';   // shaped like the card it becomes
+  if (!e) return `<div class="rc-note">This reference couldn’t be read from the PDF.</div>${_ref.ln.dest ? `<div class="rc-acts"><button class="rc-act" onclick="refGoTo()">${RC_OPEN}Show it in the paper</button></div>` : ''}`;
+  const ref = e.ref || (e.ref = parseRef(e.text)), p = plInLibrary(ref);
+  const scholar = `<a class="rc-act${p ? '' : ' primary'}" href="${escAttr(scholarUrl(ref, p))}" target="_blank" rel="noopener">${RC_EXT}Google Scholar</a>`;
+  if (p) {
+    const rel = dynamicRelevance(p), read = readSet.has(paperKey(p));
+    return `<div class="rc-kicker">In your library <span class="badge badge-${rel}">${relLabel(rel)}</span>${read ? '<span class="rc-read">Read</span>' : ''}</div>
+      <div class="rc-title">${esc(p.title)}</div>${hasText(p.headline) ? `<div class="rc-head">${esc(p.headline)}</div>` : ''}
+      <div class="rc-acts"><button class="rc-act primary" onclick="refOpen('${escAttr(p.id)}', event)">${RC_OPEN}Open</button>${pdfSourceOf(p) ? `<button class="rc-act" onclick="refRead('${escAttr(p.id)}')">${RC_READ}Read the PDF</button>` : ''}${scholar}</div>`;
+  }
+  const arxiv = ref.arxiv ? `<a class="rc-act" href="https://arxiv.org/abs/${escAttr(ref.arxiv)}" target="_blank" rel="noopener">${RC_EXT}arXiv</a>` : '';
+  const job = _refAdds.get(ref.text);
+  const add = !isOwner() ? '' : job && addBusy(job) ? `<span class="rc-act rc-busy" role="status"><span class="la-spin"></span>Adding to your library…</span>`
+    : job && job.state === 'done' && (job.added || job.existing || []).length ? `<button class="rc-act primary" onclick="refOpen('${escAttr(((job.added || [])[0] || {}).id || job.existing[0])}', event)">${RC_OPEN}Added: open it</button>`
+    : `<button class="rc-act owner-only" onclick="refAdd()">${RC_ADD}Add to library</button>`;
+  const meta = [ref.authors, [ref.venue, ref.year].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+  const head = ref.title ? `<div class="rc-title">${esc(ref.title)}</div>${meta ? `<div class="rc-meta">${esc(meta)}</div>` : ''}` : `<div class="rc-ref">${esc(ref.text)}</div>`;
+  return `${head}<div class="rc-acts">${scholar}${arxiv}${add}</div>`;
+}
+/* Your library's copy of a reference: by its arXiv id, its DOI, or its title found in the reference's words */
+let _plLib = null;
+function plInLibrary(ref) {
+  if (!_plLib || _plLib.n !== allPapers.length || _plLib.first !== allPapers[0]) {
+    const flat = s => plFold(s).replace(/[^a-z0-9]/g, '');
+    _plLib = { n: allPapers.length, first: allPapers[0], list: allPapers.map(p => ({ p, t: flat(p.title), ax: (((p.url || '') + ' ' + (p.pdf_url || '')).match(/(\d{4}\.\d{4,5})/) || [])[1] || null, doi: (((p.url || '').match(/10\.\d{4,9}\/[^\s?#]+/) || [])[0] || '').toLowerCase() || null })) };
+    _plLib.flat = flat;
+  }
+  const self = _reader.paper && _reader.paper.id, t = _plLib.flat(ref.text), doi = ref.doi && ref.doi.toLowerCase();
+  const hit = _plLib.list.find(x => x.p.id !== self && ((ref.arxiv && x.ax === ref.arxiv) || (doi && x.doi === doi))) || _plLib.list.find(x => x.p.id !== self && x.t.length >= 18 && t.includes(x.t));
+  return hit ? hit.p : null;
+}
+function readerKeepPlace() { history.replaceState({ ...(history.state || {}), pdfPos: readerPos() }, ''); }   // Back to here comes back to this spot
+function refOpen(id, ev) { refCardClose(); if (!(ev && (ev.metaKey || ev.ctrlKey))) readerKeepPlace(); openPaper(id, ev); }
+function refRead(id) { refCardClose(); readerKeepPlace(); openReader(id); }
+function refGoTo() { const ln = _ref && _ref.ln; refCardClose(); if (ln && ln.dest) pdfJump(ln.dest); }
+/* Add to library: through the Mac, like Library → + Add paper (the paper's arXiv or DOI link when the reference has one,
+   else the reference itself); the card shows it on its way, and a toast says when it's in */
+const _refAdds = new Map();   // reference -> its job
+async function refAdd() {
+  const e = _ref && _ref.entry, ref = e && e.ref;
+  if (!ref) return;
+  const input = ref.arxiv ? 'https://arxiv.org/abs/' + ref.arxiv : ref.doi ? 'https://doi.org/' + ref.doi : ref.text.slice(0, 600);
+  if (Chat.status !== 'ready' || !Chat.bridgeVersion) await bridgeCheck();
+  if (Chat.status !== 'ready' && ['unpaired', 'elsewhere', 'setup'].includes(Chat.status)) { if (!(await macConnect())) return; }
+  if (Chat.status !== 'ready') { toastError(`Your Mac isn’t reachable right now: it needs to be awake${bridgeRemote() ? ', with Tailscale on' : ''}.`); return; }
+  if (Chat.bridgeVersion < 6) { toastError('The bridge on your Mac is an older version. Restart it and try again.'); return; }
+  const key = ref.text;
+  _refAdds.set(key, { state: 'queued' }); refRender();
+  try {
+    const r = await bridgeFetch('/paper/add', { method: 'POST', body: JSON.stringify({ input, star: false, from: 'dashboard' }) });
+    if (r.status === 401) { saveBridgeToken(''); Chat.status = 'unpaired'; _refAdds.delete(key); refRender(); return; }
+    const j = (await r.json()).job;
+    if (!j) throw new Error('no job');
+    refFollow(key, j);
+  } catch (err) { _refAdds.delete(key); refRender(); toastError('Paper not added: your Mac couldn’t be reached'); }
+}
+function refFollow(key, j) {
+  const was = _refAdds.get(key);
+  _refAdds.set(key, j);
+  if (_ref && _ref.entry && _ref.entry.ref && _ref.entry.ref.text === key) refRender();
+  if (addBusy(j)) setTimeout(async () => {
+    try { const n = (await (await bridgeFetch('/paper/add?id=' + encodeURIComponent(j.id))).json()).job; refFollow(key, n || j); }
+    catch (err) { setTimeout(() => refFollow(key, j), 4000); }
+  }, 1500);
+  else if (was && addBusy(was)) {
+    addPaperFinished(j);   // in the library at once, and a toast with Open
+    if (j.state !== 'done') _refAdds.delete(key);
+    if (_ref && _ref.entry && _ref.entry.ref && _ref.entry.ref.text === key) refRender();
+  }
+}
+
+/* --- pointing at links, and the card's own life --- */
+(function () {
+  const body = document.getElementById('readerBody'), card = document.getElementById('refCard');
+  let hov = null, hovPg = null, timer = 0, leaveT = 0;
+  const over = () => card.matches(':hover');
+  const leaveSoon = () => { clearTimeout(leaveT); leaveT = setTimeout(() => { if (_ref && !_ref.pinned && !over() && hov !== _ref.ln) refCardClose(); }, 260); };
+  // a mouse over a link: the hand, its underline lit, and for a citation the card after a moment (a click keeps it)
+  body.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    const pg = !e.buttons && !Ink.on && e.target.closest ? e.target.closest('.reader-page') : null;
+    const ln = pg ? linkAt(pg, e.clientX, e.clientY, 2) : null;
+    if (ln === hov) return;
+    if (hov) markLink(hov, 'hover', false);
+    if (hovPg && hovPg !== pg) hovPg.classList.remove('over-link');
+    hov = ln; hovPg = pg;
+    if (pg) pg.classList.toggle('over-link', !!ln);
+    clearTimeout(timer);
+    if (ln) {
+      markLink(ln, 'hover', true);
+      timer = setTimeout(async () => { if (hov === ln && (!_ref || !_ref.pinned) && await plIsCite(ln) && hov === ln) refCardOpen(ln, pg, false); }, 350);
+    }
+    if (_ref && !_ref.pinned) leaveSoon();
+  });
+  body.addEventListener('pointerleave', () => { clearTimeout(timer); if (hov) markLink(hov, 'hover', false); if (hovPg) hovPg.classList.remove('over-link'); hov = hovPg = null; if (_ref && !_ref.pinned) leaveSoon(); });
+  card.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && _ref && !_ref.pinned) leaveSoon(); });
+  card.addEventListener('pointerenter', () => clearTimeout(leaveT));
+  // a hint (not pinned) goes away with a press anywhere else; pinned, it's a menu (see POPOVERS)
+  document.addEventListener('pointerdown', e => { if (_ref && !_ref.pinned && !card.contains(e.target) && !(hov && hov === _ref.ln)) refCardClose(); }, true);
+  body.addEventListener('scroll', () => refCardClose(), { passive: true });
+  window.addEventListener('resize', () => refPlace());
 })();
 
 
@@ -14819,7 +15507,7 @@ document.addEventListener('DOMContentLoaded', () => { loadPapers(); loadInterest
     'acWrite', 'acSaveHand', 'writeAnnoComment',
     // Claude on the laptop
     'chatOpen', 'chatSend', 'chatSendOrStop', 'chatNew', 'chatSwitch', 'chatConnect', 'chatSetRemote', 'chatForgetRemote', 'chatEngine', 'askAboutSelection', 'askAboutPassage', 'askAboutAnno',
-    'startFigureSelect', 'chatApplyBlock', 'chatSaveAsNote', 'sideStart', 'sideSend', 'sideSendOrStop', 'sideStop', 'sideDelete', 'chatAskWith', 'chatAskInline', 'askOnPage', 'openAskBox', 'chatAddPaper', 'chatRefresh', 'toggleLibPanel', 'startAddPaper', 'stopAddPaper', 'startTopicTag',
+    'startFigureSelect', 'chatApplyBlock', 'chatSaveAsNote', 'sideStart', 'sideSend', 'sideSendOrStop', 'sideStop', 'sideDelete', 'chatAskWith', 'chatAskInline', 'askOnPage', 'openAskBox', 'chatAddPaper', 'chatRefresh', 'toggleLibPanel', 'startAddPaper', 'stopAddPaper', 'refAdd', 'startTopicTag',
     // private papers and PDFs
     'pickUploadPdf', 'uploadPdf', 'usePdfFile', 'openPdfChange', 'removeLocalPdf', 'removeUpload', 'renameUpload', 'startReview', 'saveUploads',
     'pickVideo', 'addVideo', 'removeVideo', 'pickSupp', 'addSupp', 'removeSupp', 'forgetSupp', 'macEnsure', 'macGetAll', 'macGetHere', 'macPullAll', 'macConnect', 'macConnectGo', 'rememberBridgeUrl',

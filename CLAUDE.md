@@ -380,6 +380,13 @@ The reader's **Chat** tab talks to Claude through **Claude Code on Sumanth's lap
 
 Ink (page strokes, written notes, written comments) works wherever something can write: `canDraw()`, the Apple Pencil on an iPad or the mouse on a Mac, never a phone's finger. The iPad has its strip with the Read / Highlight / Write switch; on a Mac the **Write** button in the reader's bar (`w`; in full screen, in its toolbar) opens the same pens and erasers for the mouse, ⌘Z undoes, and Esc or `w` goes back to reading. The mouse always starts by reading: Write isn't kept for the next paper.
 
+# Links in the PDF
+
+The paper's own links work in the reader and look like links, blue and underlined as in Google Scholar's reader (the PDF LINKS section of `index.html`; the blue is painted into the page's pixels, so dark pages invert it too).
+- **A citation** opens a card with the reference. If it's in the library (same arXiv id, DOI, or its title in the reference), the card shows the library's title, label and takeaway with Open and Read the PDF; otherwise the reference's title, authors and venue with Google Scholar, arXiv and Add to library (through the bridge, like + Add paper). It always offers Google Scholar. On a Mac, resting the pointer on a citation shows the card and a click keeps it; on touch a tap opens it.
+- **Which reference:** hyperref citations point at their bibliography entry; the entries are read from the PDF's text once per PDF, in the background (`plBibliography`). PDFs without citation links get their `[12]`s found in the text when the bibliography is numbered. Author-year citations without links aren't found.
+- **Other links:** a figure, section, equation or page link jumps there, and Back (the browser's, or the reader's, which then says "Back to p. N") returns. Web links open in a new tab.
+
 # Link previews (`p/`)
 
 Chat apps preview a link from its static HTML and never see the part after `#`, so each paper has a tiny page `p/<id>/index.html` (title, authors, venue as Open Graph tags) that forwards to `#paper/<id>`. While a paper or its reader is open, the app's address bar shows `<root>/p/<id>/#...`, so a copied link previews the paper.
