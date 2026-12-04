@@ -11156,12 +11156,43 @@ async function plEntry(doc, ln) {
 }
 
 /* --- drawing them: blue words, underlined --- */
-/* A link's words turn blue in the page's own pixels: each pixel keeps how much ink it has against the lightest pixel
-   in the box (the paper), and takes the link colour in that measure. Black, grey and the paper's own link colours all
-   come out the same blue, the paper stays as it was, and dark pages invert it like everything else. */
+/* A link's words turn blue in the page's own pixels: each pixel's ink (how far its darkest channel is from the paper's
+   white) takes the link colour in that measure, so black, grey and the paper's own link colours (hyperref's green, red,
+   navy) all come out the same blue, the paper stays white, and dark pages invert it like everything else.
+   Done on the GPU where the canvas can filter (an SVG filter: the darkest channel, then the blue screened in), so the
+   page is never read back: reading a canvas back for each link stalls the GPU and makes Chrome move the page to the
+   CPU. Where it can't (Safari), the pixels are read and painted box by box. */
 const PL_BLUE = [21, 88, 214];
+let _plFilter = null;   // can this browser's canvas filter with it? (checked once)
+function plFilterOK() {
+  if (_plFilter !== null) return _plFilter;
+  _plFilter = false;
+  try {
+    if (!document.getElementById('plInk')) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.setAttribute('aria-hidden', 'true');
+      svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+      const ch = k => [0, 1, 2].map(() => [0, 1, 2].map(j => j === k ? 1 : 0).concat([0, 0]).join(' ')).join(' ') + ' 0 0 0 1 0';   // channel k, on all three
+      svg.innerHTML = `<filter id="plInk" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
+        <feColorMatrix in="SourceGraphic" type="matrix" values="${ch(0)}" result="r"/><feColorMatrix in="SourceGraphic" type="matrix" values="${ch(1)}" result="g"/>
+        <feColorMatrix in="SourceGraphic" type="matrix" values="${ch(2)}" result="b"/><feBlend in="r" in2="g" mode="darken" result="rg"/>
+        <feBlend in="rg" in2="b" mode="darken" result="ink"/><feFlood flood-color="rgb(${PL_BLUE.join(',')})" result="blue"/>
+        <feBlend in="ink" in2="blue" mode="screen"/></filter>`;
+      document.body.appendChild(svg);
+    }
+    // a green pixel must come out the link's blue (a browser that ignores the filter leaves it green)
+    const a = document.createElement('canvas'), b = document.createElement('canvas');
+    a.width = a.height = b.width = b.height = 2;
+    const ax = a.getContext('2d', { willReadFrequently: true }), bx = b.getContext('2d', { willReadFrequently: true });
+    ax.fillStyle = '#00ff00'; ax.fillRect(0, 0, 2, 2);
+    bx.filter = 'url(#plInk)'; bx.drawImage(a, 0, 0);
+    const p = bx.getImageData(1, 1, 1, 1).data;
+    _plFilter = Math.abs(p[0] - PL_BLUE[0]) < 24 && Math.abs(p[1] - PL_BLUE[1]) < 24 && Math.abs(p[2] - PL_BLUE[2]) < 24;
+  } catch (e) {}
+  return _plFilter;
+}
 function paintLinks(canvas, links) {
-  const ctx = canvas.getContext('2d'), done = canvas._plDone || (canvas._plDone = new Set());
+  const ctx = canvas.getContext('2d'), done = canvas._plDone || (canvas._plDone = new Set()), gpu = plFilterOK();
   if (!ctx) return;
   for (const l of links) for (const r of l.rects) {
     const key = r.join(',');
@@ -11170,6 +11201,14 @@ function paintLinks(canvas, links) {
     const x = Math.max(0, Math.floor(r[0] * canvas.width)), y = Math.max(0, Math.floor(r[1] * canvas.height));
     const w = Math.min(canvas.width - x, Math.ceil(r[2] * canvas.width) + 1), h = Math.min(canvas.height - y, Math.ceil(r[3] * canvas.height) + 1);
     if (w <= 0 || h <= 0) continue;
+    if (gpu) {   // the box drawn onto itself through the filter
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+      ctx.filter = 'url(#plInk)';
+      ctx.drawImage(canvas, x, y, w, h, x, y, w, h);
+      ctx.restore();
+      continue;
+    }
     const img = ctx.getImageData(x, y, w, h), d = img.data;
     let bg = 0, bi = 0;
     for (let i = 0; i < d.length; i += 4) { const v = Math.min(d[i], d[i + 1], d[i + 2]); if (v > bg) { bg = v; bi = i; } }
