@@ -153,7 +153,7 @@ html.ro .p-actions, html.ro .save-anchor, html.ro .pd-act:not(.pd-nav-prev):not(
 html.ro #crStrip, html.ro #crPhone, html.ro #saveBar, html.ro #syncStatus, html.ro .sync-btn,
 html.ro #libAddBtn, html.ro #libUploadBtn, html.ro .lib-head .btn-new-list, html.ro .lib-add-wrap, html.ro .library-actions,
 html.ro .interest-actions, html.ro .group-drag-handle, html.ro .tt-line,
-html.ro #readerNotesBtn, html.ro #readerPanel, html.ro #rpResize, html.ro #selBar, html.ro .reader-change, html.ro .anno-mark,
+html.ro #readerNotesBtn, html.ro .reader:not(.view-on) #readerPanel, html.ro .reader:not(.view-on) #rpResize, html.ro #selBar, html.ro .reader-change, html.ro .anno-mark,
 html.ro #vaultOverlay, html.ro #macOverlay { display: none !important; }
 .nav-refresh.spinning svg { animation: spin 0.7s linear infinite; }
 /* OFFLINE: the nav says so (tap it for what still works); rows mark the papers whose PDF is on this device */
@@ -1002,7 +1002,7 @@ body.tok-mode .tok-cues { display: block; position: absolute; inset: 0; pointer-
 .reader-body.by-mouse .reader-page, .reader-body.by-mouse .reader-page * { cursor: crosshair; }
 .reader-body.by-mouse[data-tool^="erase"] .reader-page, .reader-body.by-mouse[data-tool^="erase"] .reader-page * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='9.5' fill='rgba(255,255,255,0.35)' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='11' cy='11' r='9.5' fill='none' stroke='%23555' stroke-width='1.3'/%3E%3C/svg%3E") 11 11, crosshair; }
 .reader-body.by-mouse .reader-page .anno-mark, .reader-body.by-mouse .reader-page .anno-mark * { cursor: pointer; }
-.reader-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.reader-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
 .reader-col .reader-body { flex: 1; min-height: 0; }
 /* the Pencil's tools: a strip across the top of the paper's column (it takes its own height; never over the paper or the panel) */
 .ink-bar { display: none; flex-shrink: 0; align-items: center; justify-content: center; gap: 4px; min-height: 53px; box-sizing: border-box; padding: 6px 12px; background: var(--reader-bar); border-bottom: 1px solid var(--border); }   /* 53px: the panel's header height, so their bottom lines meet */
@@ -1215,8 +1215,53 @@ body.tok-mode .tok-cues { display: block; position: absolute; inset: 0; pointer-
 .reader.dark .pdf-link { border-bottom-color: rgba(138,180,248,0.55); }
 .reader.dark .pdf-link.hover, .reader.dark .pdf-link.on { border-bottom-color: #8ab4f8; background: rgba(138,180,248,0.14); }
 .reader-page.over-link .textLayer, .reader-page.over-link .textLayer span { cursor: pointer; }
-.pdf-flash { position: absolute; left: 3%; right: 3%; height: 26px; border-radius: 4px; background: rgba(251,177,60,0.22); pointer-events: none; z-index: 2; animation: pdf-flash 1.5s ease-out forwards; }
+.pdf-flash { position: absolute; left: 3%; right: 3%; height: 26px; border-radius: 5px; background: rgba(251,177,60,0.2); pointer-events: none; z-index: 2; animation: pdf-flash 1.5s ease-out forwards; }
 @keyframes pdf-flash { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
+/* After a jump: Back to where you were, at the foot of the paper (PDF LINKS) */
+.reader-return { position: absolute; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: none; align-items: center; gap: 2px; height: 40px; padding: 0 4px; box-sizing: border-box; transform: translateX(-50%); background: #1d1d20; border: 1px solid rgba(255,255,255,0.14); border-radius: 20px; box-shadow: 0 8px 26px rgba(0,0,0,0.55); white-space: nowrap; font-size: 13px; }
+.reader-return.open { display: flex; animation: rr-in 0.2s var(--ease); }
+.reader-return.leaving { display: flex; pointer-events: none; animation: rr-out 0.15s ease-in forwards; }
+@keyframes rr-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+@keyframes rr-out { to { opacity: 0; transform: translate(-50%, 8px); } }
+.reader-return svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.rr-back { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 10px; border: none; border-radius: 16px; background: none; color: var(--text); font: inherit; cursor: pointer; transition: background var(--t-fast) var(--ease); }
+.rr-back:hover { background: rgba(255,255,255,0.08); }
+.rr-where { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.rr-sep { width: 1px; height: 18px; background: rgba(255,255,255,0.12); }
+.rr-x { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: none; border-radius: 16px; background: none; color: var(--text-muted); cursor: pointer; transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.rr-x:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+@media (pointer: coarse) { .reader-return { height: 46px; border-radius: 23px; } .rr-back { height: 38px; border-radius: 19px; } .rr-x { width: 38px; height: 38px; border-radius: 19px; } }
+@media (prefers-reduced-motion: reduce) { .reader-return.open, .reader-return.leaving { animation: none; } }
+/* A figure, table, equation or statement in its card, cut from its page (PEEK) */
+.ref-card.peek { width: 548px; padding: 4px 8px 8px; overflow: hidden; }
+.ref-card .pk-head { display: flex; align-items: center; gap: 4px; height: 38px; padding-left: 4px; }
+.ref-card .pk-label { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ref-card .pk-head .grow { flex: 1; }
+.ref-card .pk-head .rc-act { flex-shrink: 0; }
+.ref-card .pk-head .rc-act.primary svg { margin-left: 1px; }
+.ref-card .rc-act.pk-pip { width: 30px; padding: 0; justify-content: center; }
+.ref-card .rc-act.pk-pip svg { width: 16px; height: 16px; stroke-width: 1.7; }
+.ref-card .pk-view { position: relative; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; border-radius: 6px; background: #fff; scrollbar-width: thin; }
+.ref-card .pk-view canvas { display: block; }
+.ref-card .pk-view.pk-skel { height: 168px; background: rgba(255,255,255,0.05); }
+.ref-card .pk-sk { display: block; width: 84px; height: 11px; border-radius: 6px; background: rgba(255,255,255,0.07); }
+.reader.dark .ref-card .pk-view { background: #1d1d1f; }
+.reader.dark .ref-card .pk-view canvas { filter: invert(0.9) hue-rotate(180deg); }
+@media (pointer: coarse) { .ref-card .rc-act.pk-pip { width: 38px; } }
+/* The paper's side view: the panel's Paper tab (SIDE BY SIDE) */
+#viewPane { display: none; }
+.reader-panel[data-view="on"] #notesPane, .reader-panel[data-view="on"] #chatPane, .reader-panel[data-view="on"] .rp-split { display: none; }
+.reader-panel[data-view="on"] #viewPane { display: flex; flex: 1 1 auto; }
+.sv-pageno { font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; margin-right: 6px; white-space: nowrap; }
+.sv-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: #0b0b0c; }
+.sv-body:focus { outline: none; }
+.sv-pages { display: flex; flex-direction: column; gap: 12px; padding: 14px 14px calc(40px + env(safe-area-inset-bottom, 0px)); }
+.sv-page { position: relative; width: 100%; background: #fff; box-shadow: 0 2px 14px rgba(0,0,0,0.45); }
+.sv-page canvas { display: block; width: 100%; height: 100%; }
+.sv-page.over-link { cursor: pointer; }
+.reader.dark .sv-page { background: #1d1d1f; }
+.reader.dark .sv-page canvas { filter: invert(0.9) hue-rotate(180deg); }
+
 .ref-card { position: fixed; z-index: 345; display: none; width: 372px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; background: #1d1d20; border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; box-shadow: 0 8px 26px rgba(0,0,0,0.55); padding: 13px 14px 7px; color: var(--text); font-size: 13px; line-height: 1.5; }
 .ref-card.open { display: block; animation: ui-pop 0.16s ease-out; transform-origin: 20% 0; }
 .ref-card.leaving { display: block; pointer-events: none; animation: ui-out 0.14s ease-in forwards; }
@@ -2834,12 +2879,14 @@ html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.o
     <div class="reader-col">
       <div class="ink-bar" id="inkBar" role="toolbar" aria-label="Pens and erasers"></div>
       <div class="reader-body" id="readerBody" tabindex="-1"></div>
+      <div class="reader-return" id="readerReturn" role="group" aria-label="Back to where you were"><button class="rr-back" onclick="readerReturnGo()" title="Back (u)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Back to where you were <span class="rr-where"></span></button><span class="rr-sep"></span><button class="rr-x" onclick="readerReturnClose()" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     </div>
     <div class="rp-resize" id="rpResize" role="separator" aria-orientation="vertical" aria-label="Resize the panel" tabindex="0" title="Drag to resize · double-click to reset"></div>
     <aside class="reader-panel" id="readerPanel" aria-label="Notes and chat" data-layout="tabs" data-first="notes" data-active="notes">
       <section class="rp-pane" id="notesPane" aria-label="Notes"></section>
       <div class="rp-split" id="rpSplit" role="separator" tabindex="0" aria-label="Resize notes and chat" title="Drag to resize · double-click to even out"></div>
       <section class="rp-pane" id="chatPane" aria-label="Chat"></section>
+      <section class="rp-pane" id="viewPane" aria-label="The paper, side by side"><div class="rp-head"></div><div class="sv-body" id="svBody" tabindex="-1"></div></section>
     </aside>
   </div>
   <div class="pdf-modal" id="pdfModal" role="dialog" aria-modal="true" aria-label="Change PDF" onclick="if (event.target === this) closePdfModal()">
@@ -2927,6 +2974,7 @@ html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.o
         <dt class="owner-only"><kbd>n</kbd></dt><dd class="owner-only">Notes and chat</dd>
         <dt class="owner-only"><kbd>w</kbd></dt><dd class="owner-only">Write on the page with the mouse (or the Pencil), or stop; <kbd>&#8984;</kbd> <kbd>z</kbd> undoes a stroke</dd>
         <dt><kbd>d</kbd></dt><dd>Dark pages</dd>
+        <dt><kbd>v</kbd></dt><dd>The paper side by side: a second view of it beside, scrolled on its own (Paper, in the panel)</dd>
         <dt><kbd>f</kbd></dt><dd>Full screen</dd>
         <dt class="owner-only"><kbd>p</kbd></dt><dd class="owner-only">A paper you&rsquo;re reviewing that has a supplementary PDF: switch between the two</dd>
         <dt class="owner-only"><kbd>&#8984;</kbd> <kbd>Enter</kbd></dt><dd class="owner-only">Save the note or comment you&rsquo;re writing</dd>
@@ -8000,7 +8048,7 @@ function placeVideo() {
   const box = _vid.box;
   if (!box) return;
   const which = readerPhone() ? 'notes' : panelMode() === 'tabs' ? _panelTab : panelFirst();
-  const head = document.querySelector(`#${which === 'chat' ? 'chatPane' : 'notesPane'} > .rp-head`);
+  const head = document.querySelector(`#${SV.on ? 'viewPane' : which === 'chat' ? 'chatPane' : 'notesPane'} > .rp-head`);
   if (head && head.nextElementSibling !== box) head.after(box);
 }
 function videoFold() {
@@ -8461,7 +8509,7 @@ function hideReader() {
   videoClose();
   endAdjust(true);
   finishNotesEdit();
-  closeAnnoCard(); refCardClose(); hideSelBar(); closeCiteDD(); endInk(); exitZen(true);
+  closeAnnoCard(); refCardClose(); hideSelBar(); closeCiteDD(); endInk(); exitZen(true); readerReturnShow(null);
   const wasOpen = el.classList.contains('open');
   if (!wasOpen && _reader.leaveClear) return;   // already on its way out
   el.classList.remove('open');
@@ -8471,7 +8519,7 @@ function hideReader() {
   if (_reader.far) _reader.far.disconnect();
   _reader.token++;
   const doc = _reader.doc; _reader.doc = null;
-  const clear = _reader.leaveClear = () => { clearTimeout(_reader.leaveT); _reader.leaveClear = null; el.classList.remove('leaving'); if (doc) doc.destroy(); if (!el.classList.contains('open')) document.getElementById('readerBody').innerHTML = ''; };
+  const clear = _reader.leaveClear = () => { clearTimeout(_reader.leaveT); _reader.leaveClear = null; el.classList.remove('leaving'); if (doc) doc.destroy(); if (!el.classList.contains('open')) { document.getElementById('readerBody').innerHTML = ''; if (SV.doc === doc) { SV.token++; SV.doc = null; document.getElementById('svBody').innerHTML = ''; } } };
   if (!wasOpen || reduceMotion()) return clear();
   el.classList.add('leaving');   // fades away over the page underneath, then lets go of the PDF
   _reader.leaveT = setTimeout(clear, 200);
@@ -8489,6 +8537,7 @@ async function showReader(id) {
   videoFor(p);
   if (!switching) {
     clearTimeout(_reader.panelT); el.classList.remove('panel-leaving');
+    setSideOn(false); SV.from = null; SV.pos = null; SV.doc = null;   // another paper: no side view (SIDE BY SIDE)
     el.classList.toggle('panel-open', isOwner() && window.innerWidth >= 1024);   // notes beside the paper by default; on a phone or an upright iPad the paper needs the width (Notes opens it)
     document.getElementById('readerNotesBtn').setAttribute('aria-pressed', el.classList.contains('panel-open') ? 'true' : 'false'); _reader.zoom = 'fit';
   }
@@ -8669,7 +8718,7 @@ async function layoutReader(restore) {
     updateReaderPageNo();
     renderInkBar();   // the paper's area moved (panel opened/closed): keep the Pencil's tools centred over it
     glideFromView(before);
-    refPlace(); readerBackLabel();
+    refPlace(); readerBackLabel(); if (SV.on && SV.doc !== doc) svLayout();
     return;
   }
   // otherwise keep the exact reading position, and show the old pixels (stretched) until each page is redrawn sharp
@@ -8704,6 +8753,7 @@ async function layoutReader(restore) {
   glideFromView(before);
   if (restore && history.state && history.state.pdfPos) readerGoTo(history.state.pdfPos, history.state.pdfPos.pad || 0);   // back to a place kept in history (PDF LINKS)
   refPlace(); readerBackLabel();   // (the card's page was redrawn: it goes)
+  if (SV.on && SV.doc !== doc) svLayout();   // the side view follows the PDF on screen (a supplementary)
 }
 async function drawReaderPage(div) {
   if (div.dataset.drawn) return;
@@ -9213,6 +9263,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'w' && isOwner() && canDraw() && _reader.doc) { e.preventDefault(); toggleInk(); }
   else if (e.key === 'n' && isOwner() && !document.getElementById('reader').classList.contains('no-doc')) { e.preventDefault(); toggleReaderPanel(); }
   else if (e.key === 'd' && !document.getElementById('reader').classList.contains('no-doc')) { e.preventDefault(); toggleReaderDark(); }
+  else if (e.key === 'v' && sideViewOK()) { e.preventDefault(); toggleSideView(); }
   else if (e.key === 'p' && isOwner() && readerSupp()) { e.preventDefault(); readerShowDoc(onSupp() ? 'paper' : 'supp'); }
   else if (e.key === 'f') { e.preventDefault(); if (document.getElementById('reader').classList.contains('zen')) exitZen(); else enterZen(); }
 });
@@ -10855,7 +10906,7 @@ const PL_ACCENTS = { '¨': '̈', '´': '́', '`': '̀', 'ˆ': '̂', '˜': '̃', 
    letter ("Allg¨ ower"): they go back on it */
 function plLines(tc, view) {
   const x0 = view[0], W = view[2] - view[0], ph = view[3] - view[1], mid = x0 + W / 2;
-  const items = tc.items.filter(it => it.str && it.str.trim()).map(it => ({ s: it.str, x: it.transform[4], y: it.transform[5], w: it.width, h: Math.abs(it.transform[3]) || it.height || 0 }));
+  const items = tc.items.filter(it => it.str && it.str.trim() && Math.abs(it.transform[1]) <= Math.abs(it.transform[0])).map(it => ({ s: it.str, x: it.transform[4], y: it.transform[5], w: it.width, h: Math.abs(it.transform[3]) || it.height || 0 }));   // (not text on its side: arXiv's stamp in the margin)
   const body = items.filter(it => it.w > 2);
   const crossing = body.filter(it => it.x < mid - 4 && it.x + it.w > mid + 4).length;
   const twoCol = body.length > 20 && crossing / body.length < 0.04 && body.filter(it => it.x + it.w <= mid + 4).length > 10 && body.filter(it => it.x >= mid - 4).length > 10;
@@ -11289,14 +11340,12 @@ function linkAt(pageDiv, clientX, clientY, pad) {
 }
 function markLink(ln, cls, on) {   // with its other pieces on the page: "Chi et al.," and "2023" are two links to one entry
   if (!ln) return;
-  const div = document.querySelector(`#readerBody .reader-page[data-page="${ln.page}"]`);
-  if (!div || !div._links) return;
   const key = l => l.label ? 'n' + l.label : typeof l.dest === 'string' ? l.dest : l === ln ? 'self' : null;
   const k = key(ln);
-  div._links.forEach((l, i) => {
+  document.querySelectorAll(`#readerBody .reader-page[data-page="${ln.page}"], #svBody .sv-page[data-page="${ln.page}"]`).forEach(div => (div._links || []).forEach((l, i) => {   // (the paper and its side view)
     if (l !== ln && !(l.page === ln.page && k && k !== 'self' && key(l) === k && Math.abs(l.rects[0][1] - ln.rects[0][1]) < 0.03)) return;
     div.querySelectorAll(`.pdf-link[data-i="${i}"]`).forEach(el => el.classList.toggle(cls, on));
-  });
+  }));
 }
 async function plIsCite(ln) {
   if (ln.cite !== undefined) return ln.cite;
@@ -11306,11 +11355,134 @@ async function plIsCite(ln) {
   return !!ln.cite;
 }
 
+/* --- what a link points at ---
+   A citation opens its reference's card; a figure, table, equation, theorem (and the like) or footnote opens a card
+   showing it, so you look without leaving your place; a section, appendix or page opens beside the paper (the
+   panel's Paper tab: see SIDE BY SIDE), where a phone, which has no room, goes there instead. Told by hyperref's name
+   for the place ("figure.3", "section.2"); a place with no telling name, by the words there. */
+const PL_PEEK = /^(figure|subfigure|table|subtable|equation|subequation|AMS|align|theorem|thm|lemma|lem|definition|defn|def|assumption|assum|proposition|prop|corollary|cor|remark|rem|example|exmp|algorithm|alg|algocf|claim|conjecture|fact|hypothesis|problem|property|observation|condition|axiom|listing|lstlisting|Item|Hfootnote|footnote)$/i;
+const PL_VIEW = /^(section\*?|subsection\*?|subsubsection\*?|paragraph|subparagraph|chapter\*?|part\*?|appendix|page)$/i;
+const PL_STMT = /^(Figure|Fig\.|Table|Tab\.|Theorem|Lemma|Definition|Assumption|Proposition|Corollary|Remark|Example|Algorithm|Claim|Conjecture|Fact|Hypothesis|Problem|Property|Observation|Condition|Axiom)\s*([A-Z]?\d+(?:\.\d+)*|[IVXL]+|[A-Z])\b/i;   // ("TABLE IV", in IEEE's style)
+const PL_KIND = { figure: 'Figure', subfigure: 'Figure', table: 'Table', subtable: 'Table', equation: 'Equation', subequation: 'Equation', AMS: 'Equation', align: 'Equation', theorem: 'Theorem', thm: 'Theorem', lemma: 'Lemma', lem: 'Lemma', definition: 'Definition', defn: 'Definition', def: 'Definition', assumption: 'Assumption', assum: 'Assumption', proposition: 'Proposition', prop: 'Proposition', corollary: 'Corollary', cor: 'Corollary', remark: 'Remark', rem: 'Remark', example: 'Example', exmp: 'Example', algorithm: 'Algorithm', alg: 'Algorithm', algocf: 'Algorithm', claim: 'Claim', Item: 'Item', Hfootnote: 'Footnote', footnote: 'Footnote', section: 'Section', subsection: 'Section', subsubsection: 'Section', appendix: 'Appendix', chapter: 'Chapter', page: 'Page' };
+async function plTargetKind(ln) {   // 'url', 'cite', 'peek' or 'view'
+  if (ln.url) return 'url';
+  if (await plIsCite(ln)) return 'cite';
+  const name = typeof ln.dest === 'string' ? ln.dest.split('.')[0] : '';
+  if (PL_PEEK.test(name)) return 'peek';
+  if (PL_VIEW.test(name)) return 'view';
+  const T = await plTarget(_reader.doc, ln.dest);
+  return T && T.stmt ? 'peek' : 'view';
+}
+/* Where it is on its page: { page, view, x0, x1, top, bottom (PDF points), label, stmt }. Its own lines, read from the
+   page's text: a figure's picture is the room above its caption, up to the paragraph before it; a table, its caption
+   and the rows under it; an equation, its lines and the one before; a statement, up to where its paragraph ends; a
+   section, its heading and first lines. A figure beside the text is just its side. Null: the place can't be found. */
+async function plTarget(doc, dest) {
+  const s = plDoc(doc), key = typeof dest === 'string' ? dest : JSON.stringify(dest);
+  if (!s.targets) s.targets = new Map();
+  if (!s.targets.has(key)) s.targets.set(key, (async () => {
+    const d = await plResolve(doc, dest);
+    if (!d) return null;
+    const A = await plAnalyze(doc), T = A && A.pages[d.page - 1];
+    const name = (typeof dest === 'string' && dest.split('.')) || [], kind = (name[0] || '').toLowerCase();
+    const named = !PL_KIND[name[0]] ? null : /caption/.test(dest) ? PL_KIND[name[0]]   // ("figure.caption.4": its number isn't the figure's)
+      : PL_KIND[name[0]] === 'Equation' ? `Equation (${name.slice(1).join('.')})` : `${PL_KIND[name[0]]} ${name.slice(1).join('.')}`;
+    if (!T) { const page = await doc.getPage(d.page), v = page.view, top = d.y == null ? v[3] : d.y; return { page: d.page, view: v, x0: v[0], x1: v[2], top, bottom: top - 160, label: named || `Page ${d.page}`, stmt: false }; }
+    const col = T.twoCol && d.x != null ? (d.x >= T.mid - 4 ? 1 : 0) : null;
+    const ls = T.lines.filter(l => !l.margin && (col == null || l.col === col)).sort((a, b) => b.y - a.y || a.x0 - b.x0);
+    if (!ls.length) return { page: d.page, view: T.view, x0: T.view[0], x1: T.view[2], top: T.view[3], bottom: T.view[1], label: named || `Page ${d.page}`, stmt: false };
+    if (!A.bodyH) {   // the body's type size: the commonest in the whole paper (a page of tables has more of theirs)
+      const hs = {};
+      A.pages.forEach(P => P.lines.forEach(l => { if (!l.margin) { const k = l.h.toFixed(1); hs[k] = (hs[k] || 0) + (l.x1 - l.x0); } }));
+      A.bodyH = +Object.entries(hs).sort((a, b) => b[1] - a[1])[0][0];
+    }
+    const H = A.bodyH, body = ls.filter(l => Math.abs(l.h - H) < 0.6), ws = body.map(l => l.x1 - l.x0).sort((a, b) => a - b);
+    const colW = ws[Math.floor(ws.length * 0.75)] || (T.view[2] - T.view[0]) * 0.7;   // a full line of the body, in this column
+    const cx0 = Math.min(...body.map(l => l.x0)), cx1 = Math.max(...body.map(l => l.x1)), cw = Math.max(1, cx1 - cx0);
+    const wide = l => !!l && Math.abs(l.h - H) < 0.6 && l.x1 - l.x0 > 0.72 * colW;
+    const gaps = [];
+    for (let i = 1; i < body.length; i++) if (wide(body[i]) && wide(body[i - 1])) gaps.push(body[i - 1].y - body[i].y);
+    gaps.sort((a, b) => a - b);
+    const L = gaps[gaps.length >> 2] || H * 1.2;   // the body's line spacing
+    const pair = (a, b) => wide(a) && wide(b) && Math.abs(a.y - b.y - L) < 0.35 * L;   // two lines of a paragraph
+    const nextIn = (k, dir) => { for (let i = k + dir; i >= 0 && i < S.length; i += dir) if (S[i].col === S[k].col) return i; return -1; };   // (in its column)
+    const pairDown = k => { const j = S[k] ? nextIn(k, 1) : -1; return j >= 0 && pair(S[k], S[j]); }, pairUp = k => { const j = nextIn(k, -1); return j >= 0 && pair(S[j], S[k]); };
+    const topOf = l => l.y + l.h * 0.95, botOf = l => l.y - l.h * 0.3;
+    const float = /^(figure|subfigure|table|subtable|algorithm|alg|algocf|listing|lstlisting)$/.test(kind);
+    let x0 = cx0, x1 = cx1, top, bottom, c = -1, beside = false, fn = null;
+    if (float && d.x != null && d.x > cx0 + 0.2 * cw) { x0 = d.x - 3; beside = true; }   // a float beside the text: its place says where its left edge is
+    const capRe = /^(fig(ure)?\.?|table|tab\.)\s*[\dA-Z]/i, ph = T.view[3] - T.view[1];
+    let S = ls.filter(l => l.x1 > x0 && l.x0 < x1);   // the lines in its stretch of the page
+    const first = () => { const i = d.y == null ? 0 : S.findIndex(l => l.y <= d.y + 2); return i < 0 ? S.length - 1 : i; };
+    let i0 = first();
+    if (/^(figure|subfigure|table|subtable)$/.test(kind) || (S[i0] && capRe.test(S[i0].t))) {
+      c = S.findIndex((l, i) => i >= i0 && capRe.test(l.t) && (d.y == null || l.y > d.y - 0.85 * ph));   // its caption: at its place, or under the float's top
+      if (c >= 0) {
+        let ce = c;
+        while (ce + 1 < S.length && ce - c < 12 && S[ce].y - S[ce + 1].y <= L * 1.45) ce++;
+        const cap = S.slice(c, ce + 1), kx0 = Math.min(...cap.map(l => l.x0)), kx1 = Math.max(...cap.map(l => l.x1));
+        const capLine = S[c], capEnd = S[ce], all = T.lines.filter(l => !l.margin);
+        if (T.twoCol && col != null && (col === 0 ? kx1 > T.mid + 0.2 * colW : kx0 < T.mid - 0.2 * colW)) {   // a float across both columns
+          x0 = Math.min(...all.map(l => l.x0)); x1 = Math.max(...all.map(l => l.x1)); beside = false;
+          S = all.slice().sort((a, b) => b.y - a.y || a.x0 - b.x0);
+        } else {
+          if (kx0 > x0 + 0.25 * cw) { x0 = kx0 - 3; beside = true; } else if (kx1 < x1 - 0.25 * cw && x0 <= cx0) { x1 = kx1 + 3; beside = true; }   // a figure beside the text
+          S = S.filter(l => l.x1 > x0 && l.x0 < x1);
+        }
+        const ci = S.indexOf(capLine), cj = S.indexOf(capEnd);
+        const pictureAbove = !/^tab/i.test(capLine.t) || !S[cj + 1] || pairDown(cj + 1);   // a figure's picture is above its caption; a table's body usually below
+        if (d.y != null && capLine.y < d.y - 2 * L) { top = d.y; bottom = botOf(capEnd); }   // its place is the float's top, the caption under it
+        else if (pictureAbove) {
+          let k = ci - 1;
+          while (k > 0 && !pairUp(k)) k--;
+          top = k > 0 ? botOf(S[k]) - 2 : topOf(S[0]); bottom = botOf(capEnd);
+        } else {   // a table under its caption: until a paragraph or a heading
+          let k = cj + 1;
+          while (k < S.length && !pairDown(k) && !(S[k].h > H * 1.15)) k++;
+          top = topOf(capLine); bottom = botOf(S[k - 1]);
+        }
+        c = S.indexOf(capLine);
+      }
+    }
+    if (top == null && /^(hfootnote|footnote)$/.test(kind)) {   // a footnote: the lines from its number to the next one's
+      const re = new RegExp('^' + (name[1] || '').replace(/\D/g, '') + '(?!\\d)\\s?\\S');
+      let k = S[i0] && /^\d{1,3}\s?\S/.test(S[i0].t) ? i0 : S.findIndex(l => re.test(l.t) && (d.y == null || Math.abs(l.y - d.y) < 60));   // (hyperref's count can be one off the printed numbers: the place itself first)
+      if (k < 0) k = i0;
+      fn = (S[k].t.match(/^(\d{1,3})/) || [])[1] || null;
+      let j = k;
+      while (j + 1 < S.length && S[j].y - S[j + 1].y < 1.7 * Math.max(S[j].h, 6) && !/^\d{1,2}\s?[^\d\s]/.test(S[j + 1].t)) j++;
+      top = topOf(S[k]); bottom = botOf(S[j]); i0 = k;
+    } else if (top == null && /^(equation|subequation|ams|align)$/.test(kind)) {
+      let j = i0;
+      while (j + 1 < S.length && j - i0 < 6 && !wide(S[j + 1]) && S[j].y - S[j + 1].y < 2 * L) j++;
+      top = topOf(S[Math.max(0, i0 - 1)]); bottom = botOf(S[j]);
+    } else if (top == null && PL_VIEW.test(name[0] || '')) {
+      top = topOf(S[i0]); bottom = botOf(S[Math.min(S.length - 1, i0 + 9)]);
+    } else if (top == null) {   // a statement or an algorithm: to the end of its paragraph
+      let j = i0;
+      while (j + 1 < S.length && j - i0 < 30 && S[j].y - S[j + 1].y < 2 * L && !(j > i0 && S[j].x1 < x1 - 0.12 * colW && wide(S[j + 1]))) j++;
+      top = topOf(S[i0]); bottom = botOf(S[j]);
+    }
+    // a little room around it, short of the lines next to it
+    const above = S.filter(l => l.y > top).pop(), under = S.find(l => topOf(l) < bottom);
+    top = above ? Math.min(top + 6, botOf(above) - 1) : top + 6;
+    bottom = under ? Math.max(bottom - 6, topOf(under) + 1) : bottom - 6;
+    const line = S[c >= 0 ? c : i0], m = line && line.t.match(PL_STMT);
+    const word = m && (/^fig/i.test(m[1]) ? 'Figure' : /^tab/i.test(m[1]) ? 'Table' : m[1][0].toUpperCase() + m[1].slice(1).toLowerCase());
+    const label = fn ? `Footnote ${fn}` : m ? word + ' ' + m[2] : named || `Page ${d.page}`;
+    return { page: d.page, view: T.view, x0: beside ? x0 : x0 - 6, x1: beside ? x1 : x1 + 6, top, bottom: Math.min(bottom, top - 8), label, stmt: !!m };
+  })().catch(() => null));
+  return s.targets.get(key);
+}
+
 /* --- following one --- */
 async function followLink(ln, pg) {
   if (ln.url) { window.open(ln.url, '_blank', 'noopener'); return; }
-  if (await plIsCite(ln)) { if (_ref && _ref.ln === ln) refPin(); else refCardOpen(ln, pg, true); return; }
-  pdfJump(ln.dest);
+  const kind = await plTargetKind(ln), inView = !!pg.closest('#svBody');
+  if (kind === 'cite' || kind === 'peek') { if (_ref && _ref.ln === ln && _ref.pg === pg) refPin(); else refCardOpen(ln, pg, true, kind === 'peek'); return; }
+  if (inView) svGoTo(ln.dest);
+  else if (sideViewOK()) openSideView(ln.dest);
+  else pdfJump(ln.dest);
 }
 /* A link to a figure, section, equation or page: there, with Back to come back (the reader's Back says which page) */
 /* (measured on screen: a page's offsetTop counts from the reader, not from the scrolling area) */
@@ -11325,23 +11497,35 @@ function readerGoTo(pos, pad) {
   const body = document.getElementById('readerBody'), div = body.querySelector(`.reader-page[data-page="${pos.page}"]`);
   if (div) body.scrollTop += div.getBoundingClientRect().top - body.getBoundingClientRect().top + pos.frac * div.offsetHeight - (pad || 0);
 }
+/* Where a jump lands: the top of the whole figure (not its caption) once the page's words are read, else the place itself */
+async function plLanding(doc, dest) {
+  const d = await plResolve(doc, dest);
+  if (!d) return null;
+  const T = plDoc(doc).done ? await plTarget(doc, dest) : null;
+  const page = await doc.getPage(d.page), [, y0, , y1] = page.view, H = y1 - y0, top = T ? T.top : d.y;
+  const f = y => Math.max(0, Math.min(1, (y1 - y) / H));
+  return { page: d.page, frac: top == null ? 0 : f(top), T, band: T ? { top: f(T.top), bottom: f(T.bottom), left: (T.x0 - page.view[0]) / (page.view[2] - page.view[0]), right: (page.view[2] - T.x1) / (page.view[2] - page.view[0]) } : null };
+}
+/* what it landed on, shown for a moment */
+function plFlash(div, at) {
+  if (!div) return;
+  div.querySelectorAll('.pdf-flash').forEach(f => f.remove());
+  const f = document.createElement('div');
+  f.className = 'pdf-flash';
+  if (at.band) Object.assign(f.style, { top: `calc(${at.band.top * 100}% - 3px)`, height: `calc(${(at.band.bottom - at.band.top) * 100}% + 6px)`, left: `calc(${Math.max(0, at.band.left) * 100}% - 6px)`, right: `calc(${Math.max(0, at.band.right) * 100}% - 6px)` });
+  else f.style.top = `calc(${at.frac * 100}% - 4px)`;
+  div.appendChild(f);
+  setTimeout(() => f.remove(), 1600);
+}
 async function pdfJump(dest) {
-  const doc = _reader.doc, d = await plResolve(doc, dest);
-  if (!d || doc !== _reader.doc) return;
-  const page = await doc.getPage(d.page), [, y0, , y1] = page.view;
-  const frac = d.y == null ? 0 : Math.max(0, Math.min(1, (y1 - d.y) / (y1 - y0)));
+  const doc = _reader.doc, at = await plLanding(doc, dest);
+  if (!at || doc !== _reader.doc) return;
   const from = readerPos();
   history.replaceState({ ...(history.state || {}), pdfPos: from }, '');
-  history.pushState({ pdfPos: { page: d.page, frac, pad: 48 }, pdfFrom: from.page }, '');
-  readerGoTo({ page: d.page, frac }, 48);
+  history.pushState({ pdfPos: { page: at.page, frac: at.frac, pad: 48 }, pdfFrom: from.page, pdfId: Date.now() }, '');
+  readerGoTo({ page: at.page, frac: at.frac }, 48);
   readerBackLabel();
-  const div = document.querySelector(`#readerBody .reader-page[data-page="${d.page}"]`);
-  if (div) {   // where it landed, shown for a moment
-    const f = document.createElement('div');
-    f.className = 'pdf-flash'; f.style.top = `calc(${frac * 100}% - 4px)`;
-    div.appendChild(f);
-    setTimeout(() => f.remove(), 1600);
-  }
+  plFlash(document.querySelector(`#readerBody .reader-page[data-page="${at.page}"]`), at);
 }
 function readerBackLabel() {
   const st = history.state, btn = document.querySelector('#reader .reader-back');
@@ -11349,6 +11533,7 @@ function readerBackLabel() {
   const page = st && st.pdfFrom && _reader.doc ? st.pdfFrom : null;
   btn.querySelector('span').textContent = page ? `Back to p. ${page}` : 'Back';
   btn.setAttribute('aria-label', page ? `Back to page ${page}` : 'Back');
+  readerReturnShow(st);
 }
 /* Back and Forward between places in the same PDF: the router has nothing to do (the address is the same) */
 window.addEventListener('popstate', () => {
@@ -11358,6 +11543,31 @@ window.addEventListener('popstate', () => {
   if (st && st.pdfPos && _reader.doc) readerGoTo(st.pdfPos, st.pdfPos.pad || 0);
   readerBackLabel();
 });
+/* After a jump, Back to where you were waits at the foot of the paper (one click or tap), until you go back, close it,
+   or read on well away from where it landed. The reader's Back (and u, Esc) does the same. */
+const _rr = { id: null, closed: null, land: 0 };
+function readerReturnShow(st) {
+  const el = document.getElementById('readerReturn'), page = st && st.pdfFrom && _reader.doc ? st.pdfFrom : null;
+  if (!el) return;
+  if (!page || st.pdfId === _rr.closed) { if (el.classList.contains('open')) fadeAway(el); _rr.id = null; return; }
+  if (_rr.id !== st.pdfId || !el.classList.contains('open')) {
+    _rr.id = st.pdfId; _rr.land = st.pdfPos ? st.pdfPos.page + st.pdfPos.frac : 0;
+    el.querySelector('.rr-where').textContent = `p. ${page}`;
+    el.querySelector('.rr-back').setAttribute('aria-label', `Back to where you were, page ${page}`);
+    popIn(el);
+  }
+}
+function readerReturnGo() { if (history.state && history.state.pdfFrom) history.back(); else readerReturnShow(null); }
+function readerReturnClose() { _rr.closed = _rr.id; readerReturnShow(null); }
+let _rrRaf = 0;
+document.getElementById('readerBody').addEventListener('scroll', () => {
+  if (!_rr.id || _rrRaf) return;
+  _rrRaf = requestAnimationFrame(() => {
+    _rrRaf = 0;
+    const p = _rr.id && readerPos();
+    if (p && Math.abs(p.page + p.frac - _rr.land) > 1.6) readerReturnClose();   // reading on, there
+  });
+}, { passive: true });
 
 /* --- the reference card --- */
 let _ref = null, _refSeq = 0;   // { ln, pg, pinned, entry (undefined: still reading), seq }
@@ -11365,17 +11575,18 @@ const RC_EXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 
 const RC_OPEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const RC_READ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M6.5 17A2.5 2.5 0 0 0 4 19.5 2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>';
 const RC_ADD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-function refCardOpen(ln, pg, pinned) {
-  if (_ref && _ref.ln === ln) { if (pinned) refPin(); return; }
+function refCardOpen(ln, pg, pinned, peek) {
+  if (_ref && _ref.ln === ln && _ref.pg === pg) { if (pinned) refPin(); return; }
   if (_ref) refCardClose();
   const card = document.getElementById('refCard'), doc = _reader.doc, seq = ++_refSeq;
-  _ref = { ln, pg, pinned: !!pinned, entry: undefined, seq };
+  _ref = { ln, pg, pinned: !!pinned, entry: undefined, seq, peek: !!peek };   // peek: a figure, equation or statement, shown (see PEEK)
   card.classList.toggle('pinned', !!pinned);
+  card.classList.toggle('peek', !!peek);
   markLink(ln, 'on', true);
   refRender();
   popIn(card);
   refPlace();
-  plEntry(doc, ln).then(e => { if (_ref && _ref.seq === seq) { _ref.entry = e; refRender(); refPlace(); } });
+  (peek ? plPeek(doc, ln.dest, peekWidth()) : plEntry(doc, ln)).then(e => { if (_ref && _ref.seq === seq) { _ref.entry = e; refRender(); refPlace(); } });
 }
 function refPin() {
   if (!_ref || _ref.pinned) return;
@@ -11403,7 +11614,9 @@ function refPlace() {
 }
 function refRender() {
   if (!_ref) return;
-  document.getElementById('refCard').innerHTML = refCardHTML(_ref.entry);
+  const card = document.getElementById('refCard');
+  card.innerHTML = _ref.peek ? peekCardHTML(_ref.entry) : refCardHTML(_ref.entry);
+  if (_ref.peek) peekFill(card, _ref.entry);
 }
 function scholarUrl(ref, p) {
   const title = (p && p.title) || ref.title, first = (p && (p.authors || '').split(',')[0].trim().split(/\s+/).pop()) || ref.firstAuthor || '';
@@ -11445,7 +11658,55 @@ function plInLibrary(ref) {
 function readerKeepPlace() { history.replaceState({ ...(history.state || {}), pdfPos: readerPos() }, ''); }   // Back to here comes back to this spot
 function refOpen(id, ev) { refCardClose(); if (!(ev && (ev.metaKey || ev.ctrlKey))) readerKeepPlace(); openPaper(id, ev); }
 function refRead(id) { refCardClose(); readerKeepPlace(); openReader(id); }
-function refGoTo() { const ln = _ref && _ref.ln; refCardClose(); if (ln && ln.dest) pdfJump(ln.dest); }
+function refGoTo() { const ln = _ref && _ref.ln, inView = _ref && _ref.pg && !!_ref.pg.closest('#svBody'); refCardClose(); if (ln && ln.dest) { if (inView) svGoTo(ln.dest); else pdfJump(ln.dest); } }   // (from the side view: there)
+/* --- a look at a figure, table, equation or statement: the card shows it, cut from its page ---
+   Drawn at the card's width, the whole page but for the margins, so it scrolls inside the card to what's around it;
+   it opens on the target. The last few are kept, for hovering back and forth. */
+const RC_PIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><rect x="12" y="11.5" width="7" height="5.5" rx="1" fill="currentColor" stroke="none"/></svg>';
+async function plPeek(doc, dest, w) {
+  const s = plDoc(doc), key = (typeof dest === 'string' ? dest : JSON.stringify(dest)) + '@' + w;
+  if (!s.peeks) s.peeks = new Map();
+  if (s.peeks.has(key)) { const p = s.peeks.get(key); s.peeks.delete(key); s.peeks.set(key, p); return p; }   // (most recent last)
+  const p = (async () => {
+    const T = await plTarget(doc, dest);
+    if (!T || doc !== _reader.doc) return null;
+    const page = await doc.getPage(T.page), [vx0, vy0, vx1, vy1] = page.view;
+    const scale = w / (T.x1 - T.x0), cssW = (vx1 - vx0) * scale, cssH = (vy1 - vy0) * scale;
+    let out = window.devicePixelRatio || 1;
+    if (cssW * cssH * out * out > 16777216) out = Math.sqrt(16777216 / (cssW * cssH));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(cssW * out); canvas.height = Math.round(cssH * out);
+    Object.assign(canvas.style, { width: cssW + 'px', height: cssH + 'px', marginLeft: -(T.x0 - vx0) * scale + 'px' });
+    const vp = page.getViewport({ scale });
+    await page.render({ canvasContext: canvas.getContext('2d', { alpha: false }), viewport: vp, transform: [canvas.width / vp.width, 0, 0, canvas.height / vp.height, 0, 0] }).promise;
+    paintLinks(canvas, await pageLinks(doc, page));
+    return { T, canvas, offTop: (vy1 - T.top) * scale, h: (T.top - T.bottom) * scale };
+  })().catch(() => null);
+  s.peeks.set(key, p);
+  while (s.peeks.size > 4) {   // the oldest gives its pixels back (unless it's on screen)
+    const [k, old] = s.peeks.entries().next().value;
+    s.peeks.delete(k);
+    old.then(e => { if (e && !e.canvas.isConnected) { e.canvas.width = 0; e.canvas.height = 0; } });
+  }
+  return p;
+}
+function peekWidth() { return Math.min(548, window.innerWidth - 24) - 16; }   // the card's inside (see .ref-card.peek)
+function peekCardHTML(e) {
+  if (e === undefined) return '<div class="pk-head" aria-label="Loading"><i class="pk-sk"></i></div><div class="pk-view pk-skel"></div>';   // shaped like the card it becomes
+  if (!e) return `<div class="rc-note">This part of the paper couldn’t be shown here.</div><div class="rc-acts"><button class="rc-act" onclick="refGoTo()">${RC_OPEN}Go to it</button></div>`;
+  const inView = _ref.pg && !!_ref.pg.closest('#svBody');
+  return `<div class="pk-head"><span class="pk-label">${esc(e.T.label)}</span><span class="grow"></span>${!inView && sideViewOK() ? `<button class="rc-act pk-pip" onclick="peekBeside()" title="Side by side: show it beside the paper" aria-label="Show it beside the paper">${RC_PIP}</button>` : ''}<button class="rc-act primary" onclick="refGoTo()">Go to p. ${e.T.page}${RC_OPEN}</button></div><div class="pk-view"></div>`;
+}
+/* the picture into its card, opened on the target (as much of it as fits) */
+function peekFill(card, e) {
+  const v = card.querySelector('.pk-view');
+  if (!v || !e || !e.canvas) return;
+  v.appendChild(e.canvas);
+  v.style.height = Math.round(Math.min(e.h, Math.max(140, window.innerHeight * 0.56))) + 'px';   // (its box has its own margin)
+  v.scrollTop = Math.max(0, e.offTop);
+}
+function peekBeside() { const ln = _ref && _ref.ln; refCardClose(); if (ln && ln.dest) openSideView(ln.dest); }
+
 /* Add to library: through the Mac, like Library → + Add paper (the paper's arXiv or DOI link when the reference has one,
    else the reference itself); the card shows it on its way, and a toast says when it's in */
 const _refAdds = new Map();   // reference -> its job
@@ -11484,14 +11745,14 @@ function refFollow(key, j) {
 
 /* --- pointing at links, and the card's own life --- */
 (function () {
-  const body = document.getElementById('readerBody'), card = document.getElementById('refCard');
+  const bodies = [document.getElementById('readerBody'), document.getElementById('svBody')], card = document.getElementById('refCard');
   let hov = null, hovPg = null, timer = 0, leaveT = 0;
   const over = () => card.matches(':hover');
   const leaveSoon = () => { clearTimeout(leaveT); leaveT = setTimeout(() => { if (_ref && !_ref.pinned && !over() && hov !== _ref.ln) refCardClose(); }, 260); };
-  // a mouse over a link: the hand, its underline lit, and for a citation the card after a moment (a click keeps it)
-  body.addEventListener('pointermove', e => {
+  // a mouse over a link: the hand, its underline lit, and for a citation or a figure the card after a moment (a click keeps it)
+  bodies.forEach(body => body.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
-    const pg = !e.buttons && !Ink.on && e.target.closest ? e.target.closest('.reader-page') : null;
+    const pg = !e.buttons && !(Ink.on && body.id === 'readerBody') && e.target.closest ? e.target.closest('.reader-page, .sv-page') : null;
     const ln = pg ? linkAt(pg, e.clientX, e.clientY, 2) : null;
     if (ln === hov) return;
     if (hov) markLink(hov, 'hover', false);
@@ -11501,17 +11762,164 @@ function refFollow(key, j) {
     clearTimeout(timer);
     if (ln) {
       markLink(ln, 'hover', true);
-      timer = setTimeout(async () => { if (hov === ln && (!_ref || !_ref.pinned) && await plIsCite(ln) && hov === ln) refCardOpen(ln, pg, false); }, 350);
+      timer = setTimeout(async () => { if (hov !== ln || (_ref && _ref.pinned)) return; const k = await plTargetKind(ln); if (hov === ln && (k === 'cite' || k === 'peek')) refCardOpen(ln, pg, false, k === 'peek'); }, 350);
     }
     if (_ref && !_ref.pinned) leaveSoon();
-  });
-  body.addEventListener('pointerleave', () => { clearTimeout(timer); if (hov) markLink(hov, 'hover', false); if (hovPg) hovPg.classList.remove('over-link'); hov = hovPg = null; if (_ref && !_ref.pinned) leaveSoon(); });
+  }));
+  bodies.forEach(body => body.addEventListener('pointerleave', () => { clearTimeout(timer); if (hov) markLink(hov, 'hover', false); if (hovPg) hovPg.classList.remove('over-link'); hov = hovPg = null; if (_ref && !_ref.pinned) leaveSoon(); }));
   card.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && _ref && !_ref.pinned) leaveSoon(); });
   card.addEventListener('pointerenter', () => clearTimeout(leaveT));
   // a hint (not pinned) goes away with a press anywhere else; pinned, it's a menu (see POPOVERS)
   document.addEventListener('pointerdown', e => { if (_ref && !_ref.pinned && !card.contains(e.target) && !(hov && hov === _ref.ln)) refCardClose(); }, true);
-  body.addEventListener('scroll', () => refCardClose(), { passive: true });
+  bodies.forEach(body => body.addEventListener('scroll', () => refCardClose(), { passive: true }));
   window.addEventListener('resize', () => refPlace());
+})();
+
+/* ===== SIDE BY SIDE =====
+   The paper beside itself: the panel's Paper tab is a second view of the PDF on screen, scrolled on its own, so the
+   place you're reading never moves. A link to a section, appendix or page opens there (a figure's card can put its
+   figure there too); its tab, or v, opens it on page 1, then where you left it. It keeps its own width (half the
+   window to begin with: drag the edge). Pages are drawn as they come into view at the panel's width, and their links
+   work as in the paper. Not on a phone (no room beside: links there go to the place, with Back to where you were). */
+const SV = { on: false, from: null, doc: null, pos: null, token: 0, obs: null, far: null, w: 0, ar: 1.294 };
+function sideViewOK() { return !readerPhone() && !!_reader.doc; }
+function panelIsOpen() { const r = document.getElementById('reader'); return r.classList.contains('panel-open') && !r.classList.contains('panel-leaving'); }
+function setSideOn(on) {
+  if (SV.on === on) return;
+  SV.on = on;
+  document.getElementById('reader').classList.toggle('view-on', on);
+  applyPanelWidth(storedPanelFrac());   // (it keeps its own width)
+}
+/* open it (at a place in the paper, or where it was) */
+async function openSideView(dest) {
+  if (!sideViewOK()) { if (dest) pdfJump(dest); return; }
+  if (!SV.on) SV.from = panelIsOpen() ? (panelMode() === 'tabs' ? _panelTab : 'notes') : null;
+  const wasOpen = panelIsOpen();
+  setSideOn(true);
+  if (!wasOpen) setReaderPanel(true);
+  else { applyPanelLayout(); renderReaderPanel(); relayoutAfterPanel(); }
+  if (dest) svGoTo(dest);
+}
+/* back to what the panel showed before (or closed, if it was) */
+function closeSideView() {
+  if (!SV.on) return;
+  if (SV.from && isOwner() && panelIsOpen()) setPanelTab(SV.from);
+  else setReaderPanel(false);
+}
+function toggleSideView() { if (SV.on && panelIsOpen()) closeSideView(); else openSideView(); }
+window.addEventListener('resize', () => { if (SV.on && readerPhone() && panelIsOpen()) setReaderPanel(false, true); });   // narrowed to a phone's width: no room beside
+/* its pane: the panel's tabs (or its name, for a visitor), which page it's on, and close */
+function renderViewPane() {
+  const pane = document.getElementById('viewPane');
+  if (!pane || !SV.on) return;
+  const head = pane.querySelector('.rp-head');
+  const start = !isOwner() ? '<strong>Paper</strong>' : panelMode() === 'tabs' ? panelTabsHTML()
+    : `<div class="rp-tabs" role="tablist"><button role="tab" aria-selected="false" onclick="setPanelTab(_panelTab)">Notes and chat</button><button role="tab" aria-selected="true" class="on">Paper</button></div>`;
+  head.innerHTML = `${start}<span class="grow"></span><span class="sv-pageno" id="svPageNo"></span><button class="rp-icon-btn" onclick="setReaderPanel(false)" title="Close" aria-label="Close the panel">${ICON_CLOSE}</button>`;
+  svLayout();
+}
+/* the pages, for this PDF (each its own shape once drawn: until then, the first page's) */
+async function svLayout() {
+  const body = document.getElementById('svBody'), doc = _reader.doc;
+  if (!SV.on || !doc) return;
+  if (SV.doc === doc && body.querySelector('.sv-pages')) { svRestore(); return; }
+  const token = ++SV.token;
+  if (SV.doc !== doc) SV.pos = null;
+  SV.doc = doc;
+  const first = await doc.getPage(1);
+  if (token !== SV.token) return;
+  const v = first.getViewport({ scale: 1 });
+  SV.ar = v.width / v.height;
+  let html = '<div class="sv-pages">';
+  for (let i = 1; i <= doc.numPages; i++) html += `<div class="sv-page" data-page="${i}" style="aspect-ratio:${SV.ar}"></div>`;
+  body.innerHTML = html + '</div>';
+  if (SV.obs) SV.obs.disconnect();
+  if (SV.far) SV.far.disconnect();
+  SV.obs = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) svDraw(en.target); }), { root: body, rootMargin: '700px 0px' });
+  SV.far = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) svRelease(en.target); }), { root: body, rootMargin: '3500px 0px' });
+  body.querySelectorAll('.sv-page').forEach(d => { SV.obs.observe(d); SV.far.observe(d); });
+  SV.w = body.clientWidth;
+  svRestore();
+}
+async function svDraw(div, again) {
+  if (div.dataset.drawn && !again) return;
+  div.dataset.drawn = '1';
+  const doc = SV.doc, token = SV.token, page = await doc.getPage(+div.dataset.page);
+  if (token !== SV.token || !div.isConnected) return;
+  const v = page.getViewport({ scale: 1 });
+  div.style.aspectRatio = v.width / v.height;
+  const cssW = div.clientWidth;
+  if (!cssW) { delete div.dataset.drawn; return; }
+  const scale = cssW / v.width, cssH = v.height * scale;
+  let out = window.devicePixelRatio || 1;
+  if (cssW * cssH * out * out > 16777216) out = Math.sqrt(16777216 / (cssW * cssH));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(cssW * out); canvas.height = Math.round(cssH * out);
+  const vp = page.getViewport({ scale });
+  const linksP = pageLinks(doc, page);
+  await page.render({ canvasContext: canvas.getContext('2d', { alpha: false }), viewport: vp, transform: [canvas.width / vp.width, 0, 0, canvas.height / vp.height, 0, 0] }).promise;
+  const links = await linksP;
+  if (token !== SV.token || !div.isConnected || !div.dataset.drawn) { canvas.width = canvas.height = 0; return; }
+  div.querySelectorAll('canvas').forEach(c => { c.width = 0; c.height = 0; c.remove(); });   // (a redraw at a new width: the sharp one takes over)
+  div.insertBefore(canvas, div.firstChild);
+  plShowPage(div, canvas, links);
+}
+function svRelease(div) {
+  if (!div.dataset.drawn) return;
+  div.querySelectorAll('canvas').forEach(c => { c.width = 0; c.height = 0; });
+  div.innerHTML = '';
+  delete div.dataset.drawn; delete div._links;
+}
+/* where it is: the page at the top of its view, and how far into it */
+function svPos() {
+  const body = document.getElementById('svBody'), top = body.getBoundingClientRect().top;
+  if (!body.clientHeight) return null;   // (not on screen)
+  const pages = [...body.querySelectorAll('.sv-page')], cur = pages.filter(d => d.getBoundingClientRect().top <= top + 1).pop() || pages[0];
+  if (!cur) return null;
+  const r = cur.getBoundingClientRect();
+  return r.height ? { page: +cur.dataset.page, frac: Math.max(0, (top - r.top) / r.height) } : null;
+}
+function svScrollTo(pos, pad) {
+  const body = document.getElementById('svBody'), div = body.querySelector(`.sv-page[data-page="${pos.page}"]`);
+  if (!div) return;
+  body.scrollTop += div.getBoundingClientRect().top - body.getBoundingClientRect().top + pos.frac * div.offsetHeight - (pad || 0);
+  SV.pos = svPos() || SV.pos;
+}
+function svRestore() { svScrollTo(SV.pos || { page: 1, frac: 0 }, SV.pos ? 0 : 0); svPageNo(); }
+function svPageNo() { const el = document.getElementById('svPageNo'), p = SV.pos; if (el && SV.doc) el.textContent = `p. ${p ? p.page : 1} / ${SV.doc.numPages}`; }
+/* to a place in the paper: the whole figure, or the heading, a little below its top edge, shown for a moment */
+async function svGoTo(dest) {
+  const doc = _reader.doc;
+  await svLayout();
+  const at = await plLanding(doc, dest);
+  if (!at || doc !== _reader.doc || !SV.on) return;
+  svScrollTo({ page: at.page, frac: at.frac }, 2);   // (the target's box has its own margin, short of the line above)
+  svPageNo();
+  plFlash(document.querySelector(`#svBody .sv-page[data-page="${at.page}"]`), at);
+}
+(function () {
+  const body = document.getElementById('svBody');
+  let raf = 0, last = null;
+  body.addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (SV.on && body.clientWidth) { SV.pos = svPos() || SV.pos; svPageNo(); } }); }, { passive: true });
+  // the panel's width changed (dragged, the window resized): the pages scale at once, keep their place, and are
+  // drawn sharp again once it settles
+  let t = 0;
+  new ResizeObserver(() => {
+    const w = body.clientWidth;
+    if (!w || !SV.on || Math.abs(w - SV.w) < 2) return;
+    SV.w = w;
+    if (SV.pos) svScrollTo(SV.pos);
+    clearTimeout(t);
+    t = setTimeout(() => body.querySelectorAll('.sv-page[data-drawn]').forEach(d => { const c = d.querySelector('canvas'); if (c && Math.abs(c.width / (window.devicePixelRatio || 1) - d.clientWidth) > 4) svDraw(d, true); }), 220);
+  }).observe(body);
+  // a link in it: as in the paper, but its places open here
+  body.addEventListener('pointerdown', e => { last = { x: e.clientX, y: e.clientY, type: e.pointerType }; });
+  body.addEventListener('click', e => {
+    const pg = e.target.closest && e.target.closest('.sv-page');
+    if (!pg || !last || Math.hypot(e.clientX - last.x, e.clientY - last.y) > 8) return;
+    const ln = linkAt(pg, e.clientX, e.clientY, last.type === 'mouse' ? 2 : 10);
+    if (ln) followLink(ln, pg);
+  });
 })();
 
 
@@ -12009,7 +12417,7 @@ function caretAt(x, y) {
 /* Panel width: a share of the window (so it keeps its proportion when the window changes), kept between 10%
    and 95%, and never narrower than the panel's own controls need */
 const RP_MIN_PX = 280;
-function panelWidthBounds() { const w = window.innerWidth, min = panelMode() === 'side' ? 2 * RP_MIN_PX : RP_MIN_PX; return [Math.max(min, w * 0.10), Math.max(min, w * 0.95)]; }
+function panelWidthBounds() { const w = window.innerWidth, min = panelMode() === 'side' && !SV.on ? 2 * RP_MIN_PX : RP_MIN_PX; return [Math.max(min, w * 0.10), Math.max(min, w * 0.95)]; }
 
 /* ===== NOTES + CHAT LAYOUT =====
    Notes and Chat share the side panel as tabs, or are docked together: stacked (one above the other) or side by
@@ -12025,11 +12433,11 @@ function panelMode() {
   return m === 'side' && !sideFits() ? 'stack' : m;
 }
 function panelFirst() { return PanelLayout.first === 'chat' ? 'chat' : 'notes'; }
-function chatShown() { return !readerPhone() && (panelMode() !== 'tabs' || _panelTab === 'chat'); }
+function chatShown() { return !readerPhone() && !SV.on && (panelMode() !== 'tabs' || _panelTab === 'chat'); }   // (the panel on the side view: see SIDE BY SIDE)
 function savePanelLayout() { try { localStorage.setItem(PANEL_LAYOUT_KEY, JSON.stringify(PanelLayout)); } catch (e) {} }
 function applyPanelLayout() {
   const panel = document.getElementById('readerPanel'), mode = panelMode();
-  panel.dataset.layout = mode; panel.dataset.first = panelFirst();
+  panel.dataset.layout = mode; panel.dataset.first = panelFirst(); panel.dataset.view = SV.on ? 'on' : '';
   const chat = document.getElementById('chatRoot'), live = chat && !!readerMainId() && chat.dataset.paper === readerMainId();
   panel.dataset.active = readerPhone() && !live ? 'notes' : _panelTab;   // a phone has only Notes, even if a wider window was left on Chat (one still open as it narrows stays)
   panel.style.setProperty('--rp-split', (Math.min(0.8, Math.max(0.2, PanelLayout.split || 0.5)) * 100).toFixed(1) + '%');
@@ -12117,11 +12525,11 @@ window.addEventListener('resize', () => { if (document.getElementById('reader').
 })();
 function applyPanelWidth(frac) {
   const [lo, hi] = panelWidthBounds();
-  const px = Math.round(Math.min(hi, Math.max(lo, frac ? frac * window.innerWidth : panelMode() === 'side' ? 640 : 380 / 1440 * window.innerWidth)));
+  const px = Math.round(Math.min(hi, Math.max(lo, frac ? frac * window.innerWidth : SV.on ? 0.5 * window.innerWidth : panelMode() === 'side' ? 640 : 380 / 1440 * window.innerWidth)));
   document.getElementById('reader').style.setProperty('--rp-w', px + 'px');
   return px;
 }
-function panelFracKey() { return panelMode() === 'side' ? 'scholar_panel_frac_side' : 'scholar_panel_frac'; }   // side by side keeps its own (wider) width
+function panelFracKey() { return SV.on ? 'scholar_panel_frac_view' : panelMode() === 'side' ? 'scholar_panel_frac_side' : 'scholar_panel_frac'; }   // docked side by side, and the paper's side view, keep their own (wider) widths
 function storedPanelFrac() { try { return parseFloat(localStorage.getItem(panelFracKey())) || null; } catch (e) { return null; } }
 function relayoutAfterPanel() { if (_reader.doc && !readerPhone()) { if (_reader.zoom === 'fit') _reader.token++; layoutReader(false); } }   // refit, or just re-centre at a set zoom
 (function () {
@@ -12143,7 +12551,7 @@ function relayoutAfterPanel() { if (_reader.doc && !readerPhone()) { if (_reader
     relayoutAfterPanel();   // the paper refits to the new space once, when you let go
   };
   handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end);
-  handle.addEventListener('dblclick', () => { try { localStorage.removeItem(panelFracKey()); } catch (e) {} applyPanelWidth(panelMode() === 'side' ? 640 / window.innerWidth : null); relayoutAfterPanel(); });
+  handle.addEventListener('dblclick', () => { try { localStorage.removeItem(panelFracKey()); } catch (e) {} applyPanelWidth(!SV.on && panelMode() === 'side' ? 640 / window.innerWidth : null); relayoutAfterPanel(); });
   handle.addEventListener('keydown', e => {   // arrow keys resize too
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     e.preventDefault(); e.stopPropagation();
@@ -12179,11 +12587,12 @@ function setReaderPanel(open, now) {
     _reader.panelT = setTimeout(() => setReaderPanel(false, true), readerPhone() ? 220 : 180);
     return;
   }
+  if (!open) setSideOn(false);   // (closed on the side view: Notes and chat open next time)
   r.classList.toggle('panel-open', open);
   document.getElementById('readerNotesBtn').setAttribute('aria-pressed', open ? 'true' : 'false');
   if (open) {
     renderReaderPanel();
-    if (panelMode() !== 'tabs' && !readerPhone()) chatOpen();
+    if (panelMode() !== 'tabs' && !readerPhone() && !SV.on) chatOpen();
     const t = document.getElementById('rpNotes');   // opening the panel on a draft: back to writing it
     if (_rnEditing && t && document.activeElement !== t) { t.focus({ preventScroll: true }); editorCaretEnd(t); }
   }
@@ -12211,7 +12620,7 @@ function keepLiveEditor(rebuild) {
   }
   return true;
 }
-function renderReaderPanel() { renderNotesPane(); placeVideo(); }
+function renderReaderPanel() { if (SV.on) { applyPanelLayout(); renderViewPane(); } else renderNotesPane(); placeVideo(); }
 /* A redraw (a comment saved, notes synced, a colour changed...) keeps the panel's place: what was at the top of its view
    stays there, and at the very top it stays at the top. By hand, as the scroll box is new each time (and Safari has no
    scroll anchoring). */
@@ -12796,8 +13205,8 @@ function bridgeCheck() {
 /* Tabs appear on wider screens only: Claude Code runs on the laptop, not a phone */
 function panelTabsHTML() {
   if (readerPhone()) return '<strong>Notes</strong>';
-  const tip = 'Drag to put Notes and Chat side by side or one above the other';
-  return `<div class="rp-tabs" role="tablist"><button role="tab" data-dock="notes" title="${tip}" aria-selected="${_panelTab === 'notes'}" class="${_panelTab === 'notes' ? 'on' : ''}" onclick="setPanelTab('notes')">Notes</button><button role="tab" data-dock="chat" title="${tip}" aria-selected="${_panelTab === 'chat'}" class="${_panelTab === 'chat' ? 'on' : ''}" onclick="setPanelTab('chat')">Chat</button></div>`;
+  const tip = 'Drag to put Notes and Chat side by side or one above the other', on = t => !SV.on && _panelTab === t, dock = t => SV.on ? '' : ` data-dock="${t}" title="${tip}"`;
+  return `<div class="rp-tabs" role="tablist"><button role="tab"${dock('notes')} aria-selected="${on('notes')}" class="${on('notes') ? 'on' : ''}" onclick="setPanelTab('notes')">Notes</button><button role="tab"${dock('chat')} aria-selected="${on('chat')}" class="${on('chat') ? 'on' : ''}" onclick="setPanelTab('chat')">Chat</button><button role="tab" title="The paper, side by side: a second view of it, scrolled on its own (v)" aria-selected="${SV.on}" class="${SV.on ? 'on' : ''}" onclick="openSideView()">Paper</button></div>`;
 }
 /* A pane's header: the tabs when Notes and Chat share the space, else its own name, which is also its drag handle */
 function paneHeadStart(pane) {
@@ -12809,14 +13218,19 @@ function paneClose(pane) {
   const mode = panelMode(), first = panelFirst();
   if (mode === 'stack' && pane !== first) return '';
   if (mode === 'side' && pane === first) return '';
-  return `<button class="rp-icon-btn" onclick="toggleReaderPanel(false)" title="Close" aria-label="Close the panel">${ICON_CLOSE}</button>`;
+  const paper = mode !== 'tabs' && sideViewOK() ? `<button class="rp-icon-btn" onclick="openSideView()" title="The paper, side by side (v)" aria-label="The paper, side by side">${RC_PIP}</button>` : '';   // (in tabs, it's a tab)
+  return `${paper}<button class="rp-icon-btn" onclick="toggleReaderPanel(false)" title="Close" aria-label="Close the panel">${ICON_CLOSE}</button>`;
 }
 function setPanelTab(t, focus) {
   if (t === 'chat' && readerPhone()) t = 'notes';
-  const changed = _panelTab !== t;
+  const leaving = SV.on, changed = _panelTab !== t || leaving;   // (from the side view: back to Notes and chat)
   _panelTab = t; rememberPanelTab();
+  if (leaving) setSideOn(false);
   if (!document.getElementById('reader').classList.contains('panel-open')) toggleReaderPanel(true);
-  else if (changed && panelMode() === 'tabs') { renderReaderPanel(); replay(document.getElementById('readerPanel'), 'tab-swap'); }
+  else if (changed && (panelMode() === 'tabs' || leaving)) {
+    renderReaderPanel(); replay(document.getElementById('readerPanel'), 'tab-swap');
+    if (leaving) { if (chatShown()) chatOpen(); relayoutAfterPanel(); }
+  }
   if (t === 'chat') chatOpen(focus);
 }
 const ICON_REFRESH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
@@ -15554,8 +15968,8 @@ document.addEventListener('DOMContentLoaded', () => { loadPapers(); loadInterest
     'noteReading', 'dismissReading', 'flushReading', 'showInProgress', 'saveListMeta',
     // PDFs kept on this device
     'offDownload', 'offForget', 'offToggle', 'offDownloadGroup', 'offSetPref', 'offRemoveAll', 'offReconcile', 'offPump'];
-  const WHEN = {   // allowed only when undoing: closing the panel, putting the Pencil back to reading
-    setReaderPanel: a => a[0] === false,
+  const WHEN = {   // allowed only when undoing: closing the panel, putting the Pencil back to reading (or opening it on the paper's side view, which is only the PDF)
+    setReaderPanel: a => a[0] === false || SV.on,
     setPencilMode: a => a[0] === 'read'
   };
   const wrap = (name, allowed) => {
