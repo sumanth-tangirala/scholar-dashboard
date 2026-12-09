@@ -8834,7 +8834,7 @@ async function loadIntoReader(p, source, isLocal, srcUrl) {   // srcUrl: where a
     await ensureReaderNotes();           // ...then the notes
     runPendingNotes();
     checkPdfFingerprint();
-    if (_pendingJump) { const id = _pendingJump; _pendingJump = null; setTimeout(() => jumpToAnno(id), 400); }
+    if (_pendingJump) { const j = _pendingJump; _pendingJump = null; if (typeof j === 'string') setTimeout(() => jumpToAnno(j), 400); else if (j.id === p.id) setTimeout(() => jumpToQuote(j.page, j.quote), 400); }   // (a quote pill's: quoteClick)
   } catch (e) {
     if (token !== _reader.token) return;
     console.warn('PDF load failed', e);
@@ -15581,7 +15581,10 @@ async function renderPaperText(el, text) {
 async function renderNotesMarkdown(el, text, notesObj) {
   if (!el) return;
   if (!(text || '').trim()) { el.innerHTML = ''; return; }
-  const wire = () => el.querySelectorAll('.cite-chip[data-anno]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); citeClick(b.dataset.anno, notesObj); }));
+  const wire = () => {
+    el.querySelectorAll('.cite-chip[data-anno]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); citeClick(b.dataset.anno, notesObj); }));
+    el.querySelectorAll('.quote-chip[data-quote]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); quoteClick(!!b.dataset.supp, +b.dataset.page, b.dataset.quote, notesObj); }));
+  };
   // readable right away (citations as pills), formatted once the Markdown libraries arrive; stays like this offline.
   // Once they're here it formats at once, with no wait: a redraw of the panel measures its place straight after.
   if (!(window.marked && window.DOMPurify && window.katex)) {
@@ -15619,7 +15622,15 @@ function citeClick(id, notesObj) {
   _pendingJump = id;
   openReader(notesObj.id);
 }
-let _pendingJump = null;
+/* a passage ([[p.N "…"]], or [[supp p.N "…"]] in the supplementary: SUPPLEMENTARY MATERIAL) the same way: the reader
+   opens on that PDF and goes to it. (In the reader, the click handler on the document takes it first.) */
+function quoteClick(supp, page, quote, notesObj) {
+  const m = mainPaper(findPaper(notesObj && notesObj.id)), id = m && (supp ? suppOf(m.id) : m.id);
+  if (!id) { if (m) toast('This paper has no supplementary PDF now'); return; }
+  _pendingJump = { id, page, quote };
+  openReader(id);
+}
+let _pendingJump = null;   // what to show once the PDF is in: a highlight's id, or a passage { id, page, quote }
 
 /* ===== RELATED PAPERS =====
    Score every other paper against this one: shared authors count most, then distinctive title and
