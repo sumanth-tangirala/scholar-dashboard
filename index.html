@@ -652,6 +652,23 @@ html.no-hover .pd-topic-chip:hover:not(:active) { background: rgba(255,255,255,0
 .pd-edit { background: none; border: 1px solid var(--border); color: var(--text-muted); font: inherit; font-size: 12px; font-weight: 400; padding: 2px 10px; border-radius: 999px; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
 .pd-edit:hover { color: var(--accent); border-color: var(--accent); }
 .pd-empty { color: var(--text-muted); font-size: 15px; }
+/* A paper under review (REVIEW PAPERS' PAGES): its mark, and the summary's place while Claude writes it */
+.pd-private { display: inline-flex; align-items: center; gap: 5px; }
+.pd-private svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; position: relative; top: -0.5px; }
+.pd-act-ico svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.pd-skel { display: flex; flex-direction: column; gap: 12px; max-width: 68ch; }
+.pd-skel i { display: block; height: 15px; border-radius: 6px; background: rgba(255,255,255,0.045); animation: skel 1.3s ease-in-out infinite; }
+.pd-skel i:nth-child(2) { animation-delay: 0.15s; } .pd-skel i:nth-child(3) { animation-delay: 0.3s; } .pd-skel i:last-child { width: 62%; animation-delay: 0.45s; }
+.rv-card .pd-skel { gap: 10px; } .rv-card .pd-skel i { height: 12px; }
+@media (prefers-reduced-motion: reduce) { .pd-skel i { animation: none; } }
+.pd-describe-note { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-secondary); margin-bottom: 16px; }
+.pd-describe-note .rp-ai svg { width: 14px; height: 14px; }
+.pd-describe-title { font-size: 15px; font-weight: 500; color: var(--text); }
+.pd-describe-line { font-size: 14px; line-height: 1.55; color: var(--text-secondary); margin-top: 4px; max-width: 62ch; }
+.pd-describe-btn { margin-top: 14px; min-height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(251,177,60,0.4); background: rgba(251,177,60,0.1); color: var(--accent); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.pd-describe-btn:hover { background: rgba(251,177,60,0.18); border-color: rgba(251,177,60,0.55); }
+.pd-redo { background: none; border: none; padding: 0; font: inherit; color: var(--accent); cursor: pointer; transition: color var(--t-fast) var(--ease); }
+.pd-redo:hover { color: #ffc261; }
 
 .pd-aside { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 16px; }
 .pd-card { background: var(--bg-surface); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 18px; }
@@ -2584,7 +2601,6 @@ body.tok-mode .tok-bar { flex-wrap: wrap; row-gap: 8px; }
 @media (hover: none) {
   .f-actions, .feed-item:hover .f-actions, .feed-item:focus-within .f-actions,
   .top-row .tr-actions, .top-row:hover .tr-actions, .top-row:focus-within .tr-actions { grid-template-rows: 0fr; opacity: 0; margin-top: 0; }
-  .top-row[data-upload] .tr-actions, .top-row[data-upload]:hover .tr-actions { grid-template-rows: 1fr; opacity: 1; margin-top: 10px; }   /* uploads open the reader: Rename/Remove live here */
   .lp-more, .lp-row:hover .lp-more, .lp-row:focus-within .lp-more { grid-template-rows: 0fr; opacity: 0; }
   .lp-row:hover { background: none; }
   .lp-row:hover .lp-h { color: #ececef; }
@@ -3173,6 +3189,7 @@ function bootstrapStateFromCSV() {
       libraryLists[name].push(k);
     });
   });
+  uploadStateIn();   // (papers under review keep theirs in their own records)
   adoptListMeta();
 }
 
@@ -3272,7 +3289,7 @@ window.addEventListener('beforeunload', e => {
 
 function persistRead()   { flushStateToCSV(); _stateDirty = true; showSaveBar(); }
 function persistStars()  { flushStateToCSV(); _stateDirty = true; showSaveBar(); }
-function persistLists()  { flushStateToCSV(); _stateDirty = true; showSaveBar(); touchListMeta(); }
+function persistLists()  { flushStateToCSV(); uploadStateOut(); _stateDirty = true; showSaveBar(); touchListMeta(); }
 /* ===== YOUR LISTS: when each was created and last changed =====
    The papers file only says which lists a paper is in, so each list's times are kept here: on this device and, with
    notes unlocked, in the encrypted notes index (Vault.index.lists), newest entry per list winning, like reading
@@ -4694,7 +4711,8 @@ function createListFromDD(input, key) {
   if (name.includes('|')) { toast('List name cannot contain "|"'); input.select(); return; }
   if (!libraryLists[name]) libraryLists[name] = [];
   if (!libraryLists[name].includes(key)) libraryLists[name].push(key);
-  persistLists(); updateLibraryBadge();
+  if (isUploadKey(key)) { touchListMeta(); uploadStateOut(); } else persistLists();
+  updateLibraryBadge();
   input.value = '';
   const listEl = input.nextElementSibling;
   listEl.innerHTML = buildDDItems(key);
@@ -4706,7 +4724,8 @@ function toggleListItem(listName, key) {
   const arr = libraryLists[listName];
   const idx = arr.indexOf(key);
   if (idx >= 0) arr.splice(idx, 1); else arr.push(key);
-  persistLists(); updateLibraryBadge();
+  if (isUploadKey(key)) { touchListMeta(); uploadStateOut(); } else persistLists();
+  updateLibraryBadge();
   if (_activeSaveDD) {   // redrawn ticks; the list that had focus keeps it (the keyboard carries on in the menu)
     const box = _activeSaveDD.el.querySelector('.save-dd-list'), was = [...box.children].indexOf(document.activeElement);
     box.innerHTML = buildDDItems(key);
@@ -4731,14 +4750,15 @@ document.getElementById('mainScroll').addEventListener('scroll', () => { closeSa
 function toggleStar(k, btn) {
   closeSaveDD();
   starSet.has(k)?starSet.delete(k):starSet.add(k);
-  persistStars(); updateLibraryBadge();
+  if (isUploadKey(k)) uploadStateOut(); else persistStars();   // (a paper under review: its own record, nothing to push)
+  updateLibraryBadge();
   if (btn) { btn.classList.add('pop'); btn.addEventListener('animationend', () => btn.classList.remove('pop'), { once: true }); }
   refresh();
 }
 function toggleRead(k, btn) {
   closeSaveDD();
   readSet.has(k)?readSet.delete(k):readSet.add(k);
-  persistRead();
+  if (isUploadKey(k)) uploadStateOut(); else persistRead();
   if (btn) { btn.classList.add('pop-sm'); btn.addEventListener('animationend', () => btn.classList.remove('pop-sm'), { once: true }); }
   refresh();
 }
@@ -5834,7 +5854,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function topRowHTML(p, groups, o) {
-  o = o || {};
+  o = { ...(o || {}), upload: !!(o && o.upload) || !!p.uploaded };   // (a paper under review: in To review, Starred or a list)
   const k = paperKey(p), ir = readSet.has(k);
   const hasSummary = p.summary && p.summary.trim() && p.summary !== 'not specified';
   const hasAbstract = p.abstract && p.abstract.trim() && p.abstract !== 'not specified';
@@ -5846,16 +5866,18 @@ function topRowHTML(p, groups, o) {
       ${showTitle ? `<div class="tr-title" title="${escAttr(p.title)}">${esc(p.title)}</div>` : ''}
       <div class="tr-line">
         ${p.authors && p.authors!=='not specified' ? `<span class="tr-authors">${esc(p.authors)}</span>` : ''}
+        ${o.upload && uploadCounts(p.id) ? `<span class="tr-authors">${uploadCounts(p.id)}</span>` : ''}
         ${topicChipsHTML(p, groups)}
       </div>
     </div>
     <div class="tr-side">
       <span class="tr-venue-line">${o.offline ? '' : offMarkHTML(p, 'tr-dl')}${starSet.has(k) ? '<span class="tr-star" title="Starred">&#9733;</span>' : ''}${venue && !o.hideVenue ? venueLinkHTML(p, 'tr-venue') : ''}</span>
       ${o.offline ? `<span class="tr-dl-line">${esc([fmtBytes((Off.meta.get(p.id) || {}).size || 0), OFF_WHY_SHORT[offReason(p)] || ''].filter(Boolean).join(' \u00b7 '))}</span>`
+        : o.upload ? `<span>${p.date_found ? 'Added ' + esc(shortDate(p.date_found)) : ''}</span>`
         : `<span>${isNewSinceVisit(p) ? '<span class="f-new">New</span> ' : ''}${esc(o.hideVenue ? (paperDate(p) || venueOf(p).year || '') : displayDate(p))}</span>`}
     </div>
     <div class="tr-actions"><div>
-      <div class="p-action-row">${summaryBtn(p)} ${absBtn(p)} ${linkBtn(p)} ${whyBtn(p)} <span class="p-actions has-active">${starBtn(p)} ${readBtn(p)} ${saveBtn(p)} ${o.offline ? `<button class="btn-icon btn-dl" data-off="${escAttr(p.id)}" onclick="event.preventDefault();event.stopPropagation();offForget('${escAttr(p.id)}')"></button>` : ''} ${deleteBtn(p)}</span></div>
+      <div class="p-action-row">${summaryBtn(p)} ${absBtn(p)} ${linkBtn(p)} ${whyBtn(p)} <span class="p-actions has-active">${starBtn(p)} ${readBtn(p)} ${saveBtn(p)} ${o.offline ? `<button class="btn-icon btn-dl" data-off="${escAttr(p.id)}" onclick="event.preventDefault();event.stopPropagation();offForget('${escAttr(p.id)}')"></button>` : ''} ${o.upload ? '' : deleteBtn(p)}</span>${o.upload ? `<button class="btn-abs" onclick="event.stopPropagation();renameUpload('${escAttr(k)}')">Rename</button><button class="btn-abs" onclick="event.stopPropagation();removeUpload('${escAttr(k)}')">Remove</button>` : ''}</div>
       <div class="p-detail-panel" data-summary="${hasSummary?dataAttr(p.summary):''}" data-abstract="${hasAbstract?dataAttr(p.abstract):''}"></div>
     </div></div>
   </article>`;
@@ -6015,7 +6037,6 @@ document.addEventListener('keydown', e => {
   }
   const row = focusRow, key = row.dataset.key || null, i = rows.indexOf(row);
   if (['x', 's', 'l', 'r'].includes(e.key) && !key) return;   // (a venue or a Library group isn't a paper)
-  if (['x', 's', 'l'].includes(e.key) && /^up-/.test(key)) return;   // (a PDF you uploaded to review isn't in the papers)
   if (['x', 's', 'l'].includes(e.key) && !isOwner()) return;
   e.preventDefault();
   kbHint();
@@ -6147,21 +6168,12 @@ function libBodyHTML(papers, key) {
   if (key === 'review') return `<div class="paper-list flat"><section class="tl-section">${papers.map(uploadRowHTML).join('')}</section></div>`;
   return papers.length ? paperListHTML(papers) : '<div class="library-list-empty">No papers in this list</div>';
 }
-/* A PDF you uploaded: it opens straight in the reader (there's no paper page for it) */
-function uploadRowHTML(p) {
-  const ka = escAttr(p.id), ixs = [p.id, suppOf(p.id)].map(id => id && Vault.index && Vault.index.papers[id]).filter(Boolean);   // (and its supplementary's)
-  const added = (_uploads[p.id].added || '').slice(0, 10), n = k => ixs.reduce((t, x) => t + (x[k] || 0), 0), g = n('g'), h = n('h'), c = n('c');
-  const counts = [g && `${g} note${g === 1 ? '' : 's'}`, h && `${h} highlight${h === 1 ? '' : 's'}`, c && `${c} comment${c === 1 ? '' : 's'}`, ixs.some(x => x.d) && 'handwriting'].filter(Boolean).join(' · ');
-  return `<article class="topic-item top-row" tabindex="0" data-upload="${ka}" onclick="openReader('${ka}')">
-    <div class="tr-main">
-      <div class="tr-headline">${esc(p.title)}</div>
-      <div class="tr-line"><span class="tr-authors">${counts || 'No notes yet'}</span></div>
-    </div>
-    <div class="tr-side"><span>${added ? 'Added ' + esc(shortDate(added)) : ''}</span></div>
-    <div class="tr-actions"><div>
-      <div class="p-action-row"><button class="btn-abs" onclick="event.stopPropagation();renameUpload('${ka}')">Rename</button><button class="btn-abs" onclick="event.stopPropagation();removeUpload('${ka}')">Remove</button></div>
-    </div></div>
-  </article>`;
+/* A paper you uploaded to review: the row every paper has (it opens the paper's page), with what you've noted on it */
+function uploadRowHTML(p) { return topRowHTML(p, groupsOfPaper(p), { upload: true }); }
+function uploadCounts(id) {
+  const ixs = [id, suppOf(id)].map(x => x && Vault.index && Vault.index.papers[x]).filter(Boolean);   // (and its supplementary's)
+  const n = k => ixs.reduce((t, x) => t + (x[k] || 0), 0), g = n('g'), h = n('h'), c = n('c');
+  return [g && `${g} note${g === 1 ? '' : 's'}`, h && `${h} highlight${h === 1 ? '' : 's'}`, c && `${c} comment${c === 1 ? '' : 's'}`, ixs.some(x => x.d) && 'handwriting'].filter(Boolean).join(' · ');
 }
 function libGroupHTML(key, icon, label, papers, extra) {
   _libPapers[key] = papers;
@@ -6270,7 +6282,7 @@ function toggleLibPanel(which) {
   const box = document.getElementById('libAdd');
   box.hidden = !_libPanel;
   if (_libPanel === 'upload') {
-    box.innerHTML = `<p class="la-lead"><strong>Reviewing a paper?</strong> Upload its PDF to read, annotate and chat about it with the same notes and Claude. It stays private: kept in this browser, never added to your database.</p>
+    box.innerHTML = `<p class="la-lead"><strong>Reviewing a paper?</strong> Upload its PDF: it gets a page like every paper’s, with Claude’s summary and how it fits your interests, and the same reader, notes and chat. It stays private, never added to your database.</p>
       <div class="la-row" style="margin-top:12px"><button class="la-go" onclick="pickUploadPdf()">Choose PDF</button></div>`;
     replay(box, 'la-swap');
     return;
@@ -6356,14 +6368,14 @@ function addPaperFinished(j) {
 function renderLibrary() {
   _libPapers = {};
   updateSyncStatus();
-  const starred = allPapers.filter(p => starSet.has(paperKey(p)));
-  const read = allPapers.filter(p => readSet.has(paperKey(p)));
+  const uploads = uploadedPapers(), mine = allPapers.concat(uploads);   // papers under review can be starred, read and in your lists too
+  const starred = mine.filter(p => starSet.has(paperKey(p)));
+  const read = mine.filter(p => readSet.has(paperKey(p)));
   sortPapers(read);
   const listNames = Object.keys(libraryLists);
   const noted = Vault.index ? allPapers.filter(p => hasNotesIx(p.id)) : [];
   sortPapers(noted);
 
-  const uploads = uploadedPapers();
   // To review; "Get from your Mac" shows while files are missing here (paintMacPull). On an iPad or iPhone whose notes are
   // locked, the list itself is missing (it's in the encrypted notes): the hint gets it, asking for what's needed in place
   let html = uploads.length
@@ -6375,16 +6387,16 @@ function renderLibrary() {
     html += '<div class="library-empty">No papers in the database yet.</div>';
   } else {
     // your lists first, sorted as you choose; then a divider; then the groups the app makes
-    const mine = sortedListNames();
+    const names = sortedListNames();
     let own = '';
-    if (mine.length) {
+    if (names.length) {
       const { by, dir } = listSort();
       const dirLabel = by === 'name' ? (dir === 'asc' ? 'A\u2013Z' : 'Z\u2013A') : (dir === 'desc' ? 'Newest first' : 'Oldest first');
       own = `<div class="lib-sec-head"><span class="grow"></span>
         <label class="lib-sort"><span class="sr-only">Sort lists by</span><select onchange="setListSort(this.value)" aria-label="Sort lists by">${[['updated', 'Last updated'], ['created', 'Created'], ['name', 'Name']].map(([v, l]) => `<option value="${v}"${v === by ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <button class="lib-sort-dir" onclick="setListSort(null, '${dir === 'asc' ? 'desc' : 'asc'}')" title="Reverse the order" aria-label="Order: ${dirLabel}. Reverse it">${dirLabel}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></button></div>`;
-      mine.forEach(name => {
-        const papers = allPapers.filter(p => libraryLists[name].includes(paperKey(p)));
+      names.forEach(name => {
+        const papers = mine.filter(p => libraryLists[name].includes(paperKey(p)));
         const actions = `<span class="library-actions" onclick="event.stopPropagation()">${offGroupBtnHTML('list-' + name)}<button class="lib-ico" onclick="renameList('${escAttr(name)}')" title="Rename" aria-label="Rename ${escAttr(name)}">${ICON_EDIT}</button><button class="lib-ico" onclick="showCopyDD(this,'${escAttr(name)}')" title="Copy its papers to another list" aria-label="Copy ${escAttr(name)} to another list">${ICON_COPY}</button><button class="lib-ico danger" onclick="deleteList('${escAttr(name)}')" title="Delete list (the papers stay)" aria-label="Delete ${escAttr(name)}">${ICON_TRASH}</button></span>`;
         own += libGroupHTML('list-' + name, '&#9776;', name, papers, actions);
       });
@@ -6914,8 +6926,9 @@ function setMatchStrength(key, name, value) {
   const st = matchStrengths(p), prev = st[name] || null, beforeRel = dynamicRelevance(p);
   if (value) st[name] = value; else delete st[name];
   const order = (p.matched_interests || '').split('|').map(x => x.trim()).filter(Boolean);
-  p.match_strengths = order.filter(n => st[n]).map(n => `${n}=${st[n]}`).join('|');
-  _stateDirty = true; showSaveBar();
+  const strengths = order.filter(n => st[n]).map(n => `${n}=${st[n]}`).join('|');
+  if (p.uploaded) setUploadAbout(p.id, { match_strengths: strengths });   // (its own record: nothing to push)
+  else { p.match_strengths = strengths; _stateDirty = true; showSaveBar(); }
   if (_paperViewActive) renderPaperDetail(p);
   refresh();
   const rel = dynamicRelevance(p);
@@ -7813,7 +7826,36 @@ function uploadById(id) {
   if (!main || main.deleted) return null;
   let p = _uploadObjs.get(id);
   if (!p) { p = { id, uploaded: true }; _uploadObjs.set(id, p); }
-  return Object.assign(p, { title: main.title || 'Untitled PDF', authors: '', date_found: (main.added || '').slice(0, 10), venue: '', url: '' }, u.of ? { of: u.of } : {});
+  const a = main.about || {};   // what Claude wrote about it (REVIEW PAPERS' PAGES), and your edits to its interests and topics
+  const now = { title: main.title || 'Untitled PDF', authors: a.authors || '', date_found: (main.added || '').slice(0, 10), venue: a.venue || '', url: '',
+    publishing_date: a.publishing_date || '', headline: a.headline || '', summary: a.summary || '', abstract: a.abstract || '', notes: a.notes || '',
+    matched_interests: a.matched_interests || '', match_strengths: a.match_strengths || '', residual_score: a.residual_score || '', relevance_tier: a.relevance_tier || '',
+    theme_groups: a.theme_groups || '', described: !!a.at };
+  if (p.venue !== now.venue || p.notes !== now.notes || p.publishing_date !== now.publishing_date) { _venueCache.delete(p); _alertCache.delete(p); }   // (kept per paper object, and this one stays the same object)
+  return Object.assign(p, now, u.of ? { of: u.of } : {});
+}
+const isUploadKey = k => /^up-[0-9a-f]{12}$/.test(k || '');
+/* A review paper's read, star and lists are kept in its record (synced in the encrypted notes index), never in the public
+   papers file: these put them into readSet, starSet and libraryLists, where every view finds them, and back */
+function uploadStateIn() {
+  [readSet, starSet].forEach(set => [...set].forEach(k => { if (isUploadKey(k)) set.delete(k); }));
+  Object.values(libraryLists).forEach(arr => { for (let i = arr.length - 1; i >= 0; i--) if (isUploadKey(arr[i])) arr.splice(i, 1); });
+  uploadedPapers().forEach(p => {
+    const u = _uploads[p.id];
+    if (u.read) readSet.add(p.id);
+    if (u.star) starSet.add(p.id);
+    (u.lists || []).forEach(n => { if (typeof n === 'string' && n && !n.includes('|')) (libraryLists[n] = libraryLists[n] || []).push(p.id); });
+  });
+}
+function uploadStateOut() {
+  let changed = false;
+  uploadedPapers().forEach(p => {
+    const u = _uploads[p.id], read = readSet.has(p.id), star = starSet.has(p.id), lists = Object.keys(libraryLists).filter(n => libraryLists[n].includes(p.id));
+    if (!!u.read === read && !!u.star === star && JSON.stringify(u.lists || []) === JSON.stringify(lists)) return;
+    _uploads[p.id] = { ...u, read, star, lists, updated: new Date().toISOString() };
+    changed = true;
+  });
+  if (changed) saveUploads();
 }
 function uploadedPapers() {   // the papers in To review (their supplementaries go with them)
   if (!isOwner()) return [];
@@ -7835,6 +7877,7 @@ function saveUploads() {
   if (Vault.key && Vault.index) { Vault.index.uploads = mergeUploads(Vault.index.uploads, _uploads); nfSave('_index.json', Vault.index).catch(() => {}); }
   if (currentTab === 'library') renderLibrary();
   if (_reader.paper && _reader.paper.uploaded) paintReaderDocs();   // a supplementary added or removed
+  const pp = paperOnPage(); if (pp && pp.uploaded) renderPaperDetail(pp);   // (its page: renamed, described, starred...)
 }
 /* The encrypted index changed (unlocked, or synced from another device): take in its records, give it ours */
 function syncUploadsWithIndex() {
@@ -7842,7 +7885,9 @@ function syncUploadsWithIndex() {
   const merged = mergeUploads(_uploads, Vault.index.uploads);
   if (!sameUploads(merged, _uploads)) {
     _uploads = merged; storeUploads();
+    uploadStateIn(); _listSig = listSigs();   // (read, stars and lists changed on another device)
     if (currentTab === 'library') renderLibrary();
+    const pp = paperOnPage(); if (pp && pp.uploaded) renderPaperDetail(pp);
     if (isOwner() && macPaired()) setTimeout(() => macPullAll().catch(() => {}), 1500);   // their files follow, from the Mac
     const rp = _reader.paper;
     if (rp && rp.uploaded && document.getElementById('reader').classList.contains('open')) {
@@ -7884,7 +7929,7 @@ async function uploadPdf(file) {
     if (same) {   // e.g. the same file on another device: its record (and your notes) are already here
       if (!(await localPdfGet(same))) await localPdfPut(same, file).catch(() => {});
       macBackupAll();   // (the Mac may not have it yet)
-      toast('Already in To review: opening it'); openReader(same); return;
+      toast('Already in To review: opening it'); openPaper(same); return;
     }
     title = await guessPdfTitle(doc);
   } catch (e) { toastError(pdfErrorText(e)); return; }
@@ -7896,7 +7941,8 @@ async function uploadPdf(file) {
   _uploads[id] = { title: title || file.name.replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').trim(), fp, added: now, updated: now };
   saveUploads();
   macKeep(id, 'pdf', file);
-  openReader(id);
+  openPaper(id);   // its page, where Claude's summary comes in (REVIEW PAPERS' PAGES); Read opens the PDF
+  describeStart(id);
   toast(`Private: kept in this browser${Chat.token ? ' and on your Mac' : ''}, not added to your database.`, null, { duration: 5000 });
 }
 /* The title from the PDF's own metadata when it looks like one, else the largest text at the top of page 1 */
@@ -7933,7 +7979,7 @@ async function renameUpload(id) {
   if (!u || u.deleted) return;
   const name = await showPrompt('Rename', null, 'Title', u.title);
   if (!name || !name.trim() || name.trim() === u.title) return;
-  _uploads[id] = { ...u, title: name.trim().slice(0, 300), updated: new Date().toISOString() };
+  _uploads[id] = { ...u, title: name.trim().slice(0, 300), named: true, updated: new Date().toISOString() };   // (named: Claude's reading of the title no longer replaces it)
   saveUploads();
   if (_reader.paper && _reader.paper.id === id) document.getElementById('readerTitle').textContent = uploadById(id).title;
 }
@@ -7943,14 +7989,148 @@ async function removeUpload(id) {
   const sid = suppOf(id);
   const ok = await showConfirm(`Remove “${shortQuote(u.title, 60)}”?`, `Its PDF${sid ? ', its supplementary' : ''}, your notes on ${sid ? 'them' : 'it'} and its chats with Claude are deleted.`, 'Remove', true);
   if (!ok) return;
+  const onPage = (paperOnPage() || {}).id === id;
   _uploads[id] = { deleted: true, updated: new Date().toISOString() };
   if (sid) forgetSupp(sid, id);
+  uploadStateIn(); touchListMeta();   // (out of its lists)
+  _desc.delete(id);
   saveUploads();
+  if (onPage) { if (history.length > 1) history.back(); else location.hash = '#library'; }
   localPdfDel(id).catch(() => {});
   videoDel(id);
   clearPaperNotes(id).catch(() => {});
   if (Chat.token) bridgeFetch('/paper/forget', { method: 'POST', body: JSON.stringify({ paper: id }) }).catch(() => {});
   toast('Removed');
+}
+
+/* ===== REVIEW PAPERS' PAGES =====
+   A paper in To review has a page like every other paper's: its headline, summary and abstract, how it fits your
+   interests (the score, and strengths you can change), its topics, related papers in your library, your notes, and
+   Star, Mark read and Save to a list. Claude writes the description on your Mac (bridge v14, POST /paper/describe)
+   from the paper's text alone, with no tools, so nothing about the confidential paper is searched for; it's kept in
+   the paper's record (about: synced in the encrypted notes index, never in the public database), like its read, star
+   and lists (uploadStateIn/Out). A new upload is described at once; one from before, when its page is first shown.
+   _desc says where describing each paper is, while it isn't done: checking, running, nomac (this device isn't
+   connected), unreachable, old (the bridge is from before v14) or error. */
+const _desc = new Map();
+const DESCRIBE_LEVEL = { definitely: 'Core', probably: 'Related', mildly: 'Peripheral' };
+/* Your own changes to what Claude wrote (strengths, topics) go into the same record */
+function setUploadAbout(id, patch) {
+  const u = _uploads[id];
+  if (!u || u.deleted) return;
+  _uploads[id] = { ...u, about: { ...(u.about || {}), ...patch }, updated: new Date().toISOString() };
+  uploadById(id);
+  saveUploads();
+}
+function describePaint(id) {
+  const p = paperOnPage();
+  if (p && p.id === id) renderPaperDetail(p);
+}
+/* A page without a description: what the Mac has (done while this page was away, or still running), else start */
+async function describeEnsure(id) {
+  if (_desc.has(id) || !isOwner()) return;
+  _desc.set(id, { state: 'checking' });
+  const ok = await describeReady(id);
+  if (!ok) return;
+  try {
+    const j = await (await bridgeFetch('/paper/describe?paper=' + encodeURIComponent(id))).json();
+    if (j.state === 'done' || j.state === 'running') return describeTake(id, j);
+  } catch (e) {}
+  _desc.delete(id);
+  describeStart(id);
+}
+/* Whether this device can ask the Mac; if not, the page says why and offers what helps */
+async function describeReady(id) {
+  if (!await macReady()) { _desc.set(id, { state: macPaired() ? 'unreachable' : 'nomac' }); describePaint(id); return false; }
+  if ((Chat.bridgeVersion || 0) < 14) { _desc.set(id, { state: 'old' }); describePaint(id); return false; }
+  return true;
+}
+async function describeStart(id, again) {
+  const u = _uploads[id];
+  if (!isOwner() || !u || u.deleted || u.of) return;
+  const cur = _desc.get(id);
+  if (cur && cur.state === 'running') return;
+  _desc.set(id, { state: again ? 'running' : 'checking', again: !!again }); describePaint(id);
+  if (!await describeReady(id)) return;
+  _desc.set(id, { state: 'running', again: !!again }); describePaint(id);
+  try {
+    const text = await describeText(id);
+    if (!text.trim()) throw new Error(_mac.last ? macMissingText(_mac.last, 'PDF') : 'Its PDF has no text to read (a scan?).');
+    const r = await bridgeFetch('/paper/describe', { method: 'POST', body: JSON.stringify({
+      paper: id, title: u.title || '', text, again: !!again,
+      interests: allInterests.filter(i => i.status === 'confirmed').map(i => ({ name: i.interest_name, level: DESCRIBE_LEVEL[i.relevance_mapping] || 'Peripheral', notes: (i.notes || '').slice(0, 300) })),
+      groups: allGroups.filter(g => g.status === 'confirmed').map(g => ({ name: g.group_name, description: g.description || '' })) }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `Your Mac answered ${r.status}.`);
+    describeTake(id, j);
+  } catch (e) {
+    _desc.set(id, { state: 'error', message: e.message || 'It failed.' }); describePaint(id);
+  }
+}
+/* The paper's text, from this browser's PDF or the Mac's copy */
+async function describeText(id) {
+  const f = (await localPdfGet(id)) || await macRestore(id, 'pdf', true);
+  if (!f) return '';
+  const lib = await loadPdfJs();
+  const doc = await lib.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false, verbosity: 0 }).promise;
+  try { return await pdfText(doc, 'describe:' + id, 100000); } finally { doc.destroy(); }
+}
+function describeTake(id, j) {
+  const cur = _desc.get(id) || {};
+  if (j.state === 'done' && j.about) { describeApply(id, j.about, cur.again); _desc.delete(id); describePaint(id); return; }
+  if (j.state === 'running') { _desc.set(id, { state: 'running', again: cur.again }); describePaint(id); setTimeout(() => describePoll(id), 4000); return; }
+  _desc.set(id, { state: 'error', message: j.message || 'It stopped on your Mac.' }); describePaint(id);
+}
+async function describePoll(id, tries = 0) {
+  const cur = _desc.get(id);
+  if (!cur || cur.state !== 'running' || !_uploads[id] || _uploads[id].deleted) return;
+  try {
+    const j = await (await bridgeFetch('/paper/describe?paper=' + encodeURIComponent(id))).json();
+    if (j.state === 'none') { _desc.set(id, { state: 'error', message: 'It stopped on your Mac (the bridge restarted).' }); describePaint(id); return; }
+    describeTake(id, j);
+  } catch (e) { if (tries < 60) setTimeout(() => describePoll(id, tries + 1), 8000); }   // (the Mac asleep for a moment: keep asking a while)
+}
+/* What Claude wrote, into the record. Topics you added before it finished stay; "Write it again" replaces everything */
+function describeApply(id, about, again) {
+  const u = _uploads[id];
+  if (!u || u.deleted || !about || typeof about !== 'object') return;
+  const str = k => typeof about[k] === 'string' ? about[k] : '';
+  const a = {};
+  ['title', 'authors', 'venue', 'publishing_date', 'abstract', 'headline', 'summary', 'notes', 'matched_interests', 'match_strengths', 'residual_score', 'relevance_tier', 'theme_groups', 'at'].forEach(k => { a[k] = str(k); });
+  a.anonymous = !!about.anonymous;
+  if (!a.at) a.at = new Date().toISOString();
+  if (!again && u.about && u.about.theme_groups) a.theme_groups = [...new Set([...a.theme_groups.split('|'), ...u.about.theme_groups.split('|')].filter(Boolean))].join('|');
+  _uploads[id] = { ...u, title: !u.named && a.title.trim() ? a.title.trim().slice(0, 300) : u.title, about: a, updated: new Date().toISOString() };
+  uploadById(id);
+  saveUploads();
+  if (_reader.paper && readerMainId() === id) document.getElementById('readerTitle').textContent = uploadById(id).title;
+}
+function describeAgain(id) { _desc.delete(id); describeStart(id, true); }
+function describeRetry(id) { _desc.delete(id); describeStart(id); }
+async function describeConnect(id) { if (await macConnect()) describeRetry(id); }
+/* Descriptions the Mac finished while no page was open: taken in once a visit (see the Mac copies, below) */
+async function describeCatchUp() {
+  if ((Chat.bridgeVersion || 0) < 14) return;
+  for (const p of uploadedPapers()) {
+    if (p.described || _desc.has(p.id)) continue;
+    try {
+      const j = await (await bridgeFetch('/paper/describe?paper=' + encodeURIComponent(p.id))).json();
+      if (j.state === 'done' || j.state === 'running') describeTake(p.id, j);
+    } catch (e) { return; }
+  }
+}
+/* Where the summary will be, until it's written */
+function describeStateHTML(p) {
+  const d = _desc.get(p.id) || { state: 'checking' }, ia = escAttr(p.id);
+  const skel = '<div class="pd-skel" aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
+  if (d.state === 'checking') return `<section class="pd-section"><h2>Summary</h2>${skel}</section>`;
+  if (d.state === 'running') return `<section class="pd-section" role="status"><h2>Summary</h2><p class="pd-describe-note"><span class="rp-ai">${ICON_SPARKLE}</span>Claude is reading the paper on your Mac…</p>${skel}</section>`;
+  const [title, line, btn] = {
+    nomac: ['Claude can describe this paper', 'Its headline, summary and abstract, and how it fits your interests, written by Claude on your Mac from the PDF alone. Nothing about it is searched for on the web.', `<button class="pd-describe-btn" onclick="describeConnect('${ia}')">Connect to your Mac</button>`],
+    unreachable: ['Your Mac couldn’t be reached', bridgeRemote() ? 'Claude describes the paper there: it needs to be awake, with Tailscale on.' : 'Claude describes the paper there, through the chat bridge, which isn’t answering.', `<button class="pd-describe-btn" onclick="describeRetry('${ia}')">Try again</button>`],
+    old: ['The bridge on your Mac needs restarting', 'It’s from before papers under review were described: run bash bridge/install_bridge.sh in the dashboard’s folder.', `<button class="pd-describe-btn" onclick="describeRetry('${ia}')">Try again</button>`],
+  }[d.state] || ['Claude couldn’t describe it', d.message || '', `<button class="pd-describe-btn" onclick="describeRetry('${ia}')">Try again</button>`];
+  return `<section class="pd-section pd-describe"><h2>Summary</h2><p class="pd-describe-title">${esc(title)}</p>${line ? `<p class="pd-describe-line">${esc(line)}</p>` : ''}${btn}</section>`;
 }
 
 /* ===== VIDEO (a review paper's supplementary video) =====
@@ -8392,7 +8572,7 @@ async function macBackupAll() {
   }
   _mac.backedUp = true;
 }
-window.addEventListener('load', () => setTimeout(() => { if (isOwner() && Chat.token) macPullAll().catch(() => {}).finally(() => macBackupAll().catch(() => {})); }, 6000));
+window.addEventListener('load', () => setTimeout(() => { if (isOwner() && Chat.token) macPullAll().catch(() => {}).finally(() => { macBackupAll().catch(() => {}); describeCatchUp().catch(() => {}); }); }, 6000));
 
 /* ===== CONNECT TO YOUR MAC =====
    Papers under review, + Add paper, tagging a topic's papers and Chat all go through the bridge on the Mac. Chat's pane
@@ -8500,7 +8680,7 @@ function runPendingNotes() {
 function closeReader() {
   if (history.state && history.state.pdfFrom) { history.back(); return; }   // after a link inside the PDF: back to where it was (PDF LINKS)
   if (history.length > 1 && _reader.under !== null) history.go(_reader.notesStep && /\/notes$/.test(location.hash) ? -2 : -1);   // over the notes step too
-  else location.hash = _reader.paper && _reader.paper.uploaded ? '#library' : '#paper/' + encodeURIComponent(_reader.paper ? paperKey(_reader.paper) : '');
+  else location.hash = '#paper/' + encodeURIComponent(readerMainId() || '');
 }
 function hideReader() {
   const el = document.getElementById('reader');
@@ -8774,7 +8954,8 @@ async function drawReaderPage(div) {
   div.style.width = cssW + 'px'; div.style.height = cssH + 'px';
   const sx = canvas.width / vp.width, sy = canvas.height / vp.height;
   const linksP = pageLinks(_reader.doc, page);   // the paper's own links (PDF LINKS), read while it draws
-  await page.render({ canvasContext: canvas.getContext('2d', { alpha: false }), viewport: vp, transform: [sx, 0, 0, sy, 0, 0] }).promise;
+  try { await page.render({ canvasContext: canvas.getContext('2d', { alpha: false }), viewport: vp, transform: [sx, 0, 0, sy, 0, 0] }).promise; }
+  catch (e) { return; }   // (cancelled: the reader closed, or another PDF opened, while it drew)
   if (token !== _reader.token) return;
   const links = await linksP;
   if (token !== _reader.token) return;
@@ -9754,7 +9935,7 @@ async function resetLocalVault(newMeta) {
   hideSelBar();
   if (_reader.paper) { redrawAnnoLayers(); setRnState('ready'); }
   if (currentTab === 'library') renderLibrary();
-  if (_paperViewActive) { const p = allPapers.find(x => location.hash === '#paper/' + encodeURIComponent(x.id)); if (p) renderPaperDetail(p); }
+  { const p = paperOnPage(); if (p) renderPaperDetail(p); }
   toast(newMeta ? 'Your notes were given a new password on another device. Unlock them with it.' : 'Your notes were reset. Set a password to start again.', null, { duration: 6000 });
 }
 async function afterUnlock() {
@@ -9770,7 +9951,7 @@ async function afterUnlock() {
   refreshContinueReading();
   scheduleNotesPush(500);   // anything left unpushed from an earlier session
   if (currentTab === 'library') renderLibrary();
-  if (_paperViewActive) { const p = allPapers.find(x => location.hash === '#paper/' + encodeURIComponent(x.id)); if (p) renderPaperDetail(p); }
+  { const p = paperOnPage(); if (p) renderPaperDetail(p); }
   setTimeout(() => reconcileNotesIndex().catch(() => {}), 3000);   // after the page has what it needs
   setTimeout(() => syncOwnerToken().catch(() => {}), 2500);
 }
@@ -9867,7 +10048,7 @@ async function revalidatePaperNotes(id, seen) {
   if (_rn && _rn === cur && (_rnEditing || _acId || _acPending || _hw)) return;   // never swap under someone typing or writing; the next save merges instead
   Vault.cache.set(id, obj); noteSeen(id + '.json', rec.env);
   if (_rn && _rn === cur) { _rn = obj; redrawAnnoLayers(); renderReaderPanel(); }
-  if (_paperViewActive && location.hash === '#paper/' + encodeURIComponent(id)) { const p = allPapers.find(x => x.id === id); if (p) renderPaperDetail(p); }
+  if (_paperViewActive && location.hash === '#paper/' + encodeURIComponent(id)) { const p = findPaper(id); if (p) renderPaperDetail(p); }
 }
 /* What the index says about a paper: counts of highlights, comments and notes (chats and citation anchors don't count) */
 function indexCounts(obj) {
@@ -11151,6 +11332,7 @@ async function plResolve(doc, d) {
 /* Reads every page's words and links once, after the first pages are drawn: the bibliography, where its entries are,
    and which links are citations. Pages already drawn then get their "[12]"s, in papers without citation links. */
 function plAnalyze(doc) {
+  if (!doc) return Promise.resolve(null);   // (the reader closed meanwhile)
   const s = plDoc(doc);
   if (!s.ana) s.ana = new Promise(r => setTimeout(r, 1200)).then(() => plRead(doc)).then(A => {
     s.done = A;
@@ -11879,7 +12061,8 @@ async function svDraw(div, again) {
   canvas.width = Math.round(cssW * out); canvas.height = Math.round(cssH * out);
   const vp = page.getViewport({ scale });
   const linksP = pageLinks(doc, page);
-  await page.render({ canvasContext: canvas.getContext('2d', { alpha: false }), viewport: vp, transform: [canvas.width / vp.width, 0, 0, canvas.height / vp.height, 0, 0] }).promise;
+  try { await page.render({ canvasContext: canvas.getContext('2d', { alpha: false }), viewport: vp, transform: [canvas.width / vp.width, 0, 0, canvas.height / vp.height, 0, 0] }).promise; }
+  catch (e) { return; }   // (cancelled: the side view closed or moved to another PDF)
   const links = await linksP;
   if (token !== SV.token || !div.isConnected || !div.dataset.drawn) { canvas.width = canvas.height = 0; return; }
   div.querySelectorAll('canvas').forEach(c => { c.width = 0; c.height = 0; c.remove(); });   // (a redraw at a new width: the sharp one takes over)
@@ -15494,6 +15677,7 @@ function captureNavList(fromEl) {
   const keys = scope.id === 'lpBody' && _sfPlan ? _sfPlan.keys : [...new Set([...scope.querySelectorAll('[data-key]')].map(e => e.dataset.key))];
   let label;
   if (fromEl.closest('#sec-list')) label = sfNavLabel();
+  else if (fromEl.closest('[data-lib="review"]')) label = 'To review';
   else if (fromEl.closest('#sec-library')) label = 'your Library';
   else if (fromEl.closest('.pd-rel-grid')) label = 'related papers';
   else label = currentTab === 'email' ? 'Email Digest' : 'Recent Works';
@@ -15511,7 +15695,7 @@ function openPaper(id, event) {
   if (event && event.target) captureNavList(event.target);
   const paperId = encodeURIComponent(id);
   if (event && (event.metaKey || event.ctrlKey)) {
-    window.open(APP_ROOT + 'p/' + paperId + '/#paper/' + paperId, '_blank');
+    window.open(APP_ROOT + (isUploadKey(id) ? '' : 'p/' + paperId + '/') + '#paper/' + paperId, '_blank');   // (a paper under review has no preview page)
     return;
   }
   const from = location.hash;
@@ -15522,8 +15706,9 @@ function openPaper(id, event) {
 let _savedScrollTop = 0;
 
 function showPaperDetail(id) {
-  const p = allPapers.find(pp => pp.id === id) || _hiddenPapers.find(pp => pp.id === id);
-  if (!p) { paperNotFound(id); return; }
+  const p = findPaper(id);
+  if (p && p.of) { location.replace(location.pathname + location.search + '#paper/' + encodeURIComponent(p.of)); return; }   // a supplementary: its paper's page
+  if (!p) { if (isUploadKey(id)) uploadNotHere(id); else paperNotFound(id); return; }
   // Save the list's scroll position, but not when stepping from one paper to the next; opened from a list page,
   // Back returns to that page at the same place
   if (!_paperViewActive) { _savedScrollTop = document.getElementById('mainScroll').scrollTop; _paperFromList = _listViewActive ? _listKey : null; _sfAnchor = _listViewActive ? sfAnchorNow() : null; }
@@ -15566,6 +15751,18 @@ async function paperNotFound(id) {
   applyHash();
   toast('That paper isn’t in the library');
 }
+/* The paper whose page is showing (null elsewhere) */
+function paperOnPage() { return _paperViewActive && location.hash.startsWith('#paper/') ? findPaper(decodeURIComponent(location.hash.slice(7))) : null; }
+/* A link to a paper under review that this device doesn't list: on an iPad or iPhone with notes locked, the list is
+   in the encrypted notes (unlock, then it shows); otherwise it was removed, or was never on this device's account */
+async function uploadNotHere(id) {
+  const still = () => location.hash === '#paper/' + encodeURIComponent(id);
+  if (isOwner() && !Vault.key && Vault.meta && vaultSupported() && await vaultReady() && findPaper(id)) { if (still()) applyHash(); return; }
+  if (!still()) return;
+  history.replaceState(null, '', location.pathname + location.search + '#library');
+  applyHash();
+  toast('That paper isn’t in To review on this device');
+}
 /* A view that replaces another arrives with one short fade, already at its place (no scroll animation) */
 function pageIn(el) { if (el && !reduceMotion()) replay(el, 'page-in'); }
 
@@ -15573,19 +15770,23 @@ function renderPaperDetail(p) {
   const k = paperKey(p), ka = escAttr(k);
   const ir = readSet.has(k), isStar = starSet.has(k), inAny = paperInAnyList(k);
   const vn = Vault.key && Vault.cache.get(p.id);
-  const ix = Vault.index && Vault.index.papers[p.id];
+  const up = !!p.uploaded, sid = up ? suppOf(p.id) : null;   // a paper under review (REVIEW PAPERS' PAGES), and its supplementary
+  const ixs = [p.id, sid].map(id => id && Vault.index && Vault.index.papers[id]).filter(Boolean);
+  const ix = ixs.length ? { h: ixs.reduce((t, x) => t + (x.h || 0), 0), c: ixs.reduce((t, x) => t + (x.c || 0), 0) } : null;   // (the supplementary's highlights and comments count too)
   const hasNotes = !!(vn && (vn.entries || []).length);
-  if (Vault.key && !Vault.cache.has(p.id) && ix) paperNotes(p.id).then(() => { if (_paperViewActive && location.hash === '#paper/' + encodeURIComponent(p.id)) renderPaperDetail(p); });
+  if (Vault.key && !Vault.cache.has(p.id) && Vault.index && Vault.index.papers[p.id]) paperNotes(p.id).then(() => { if (_paperViewActive && location.hash === '#paper/' + encodeURIComponent(p.id)) renderPaperDetail(p); });
+  const described = !up || p.described;   // a paper under review has its headline, summary and interests once Claude has described it
+  if (up && !p.described) describeEnsure(p.id);
   const rel = dynamicRelevance(p);
   const v = venueOf(p);
   const why = parseWhy(p);
-  const again = `renderPaperDetail(allPapers.find(pp=>paperKey(pp)==='${ka}')||_hiddenPapers.find(pp=>paperKey(pp)==='${ka}'))`;   // (hidden, it's in _hiddenPapers)
+  const again = `renderPaperDetail(findPaper('${ka}'))`;
   const showBack = history.length > 1;
   // previous / next within the list this paper was opened from
   const nav = _navList && _navList.keys.includes(k) ? _navList : null;
   const ni = nav ? nav.keys.indexOf(k) : -1;
   const prevK = ni > 0 ? nav.keys[ni - 1] : null, nextK = nav && ni < nav.keys.length - 1 ? nav.keys[ni + 1] : null;
-  const nextP = nextK ? allPapers.find(pp => paperKey(pp) === nextK) : null;
+  const nextP = nextK ? findPaper(nextK) : null;
   const navHTML = nav ? `
       <button class="pd-act pd-nav-prev" ${prevK ? `onclick="goPaper('${escAttr(prevK)}')"` : 'disabled'} title="Previous in ${escAttr(nav.label)} (k)" aria-label="Previous paper">&#8249;</button>
       <span class="pd-nav-pos">${ni + 1} / ${nav.keys.length}</span>
@@ -15607,8 +15808,9 @@ function renderPaperDetail(p) {
       <button class="pd-act ${isStar?'on-star':''}" onclick="toggleStar('${ka}',this);${again}" title="${isStar?'Unstar':'Star'} (s)" aria-label="${isStar?'Unstar':'Star'}">&#9733;<span class="pd-act-label"><span>${isStar?'Starred':'Star'}</span></span></button>
       <button class="pd-act ${ir?'on-read':''}" onclick="toggleRead('${ka}',this);${again}" title="${ir?'Mark unread':'Mark as read'} (x)" aria-label="${ir?'Mark unread':'Mark as read'}">&#10003;<span class="pd-act-label"><span>${ir?'Read':'Mark read'}</span></span></button>
       <span class="save-anchor"><button class="pd-act ${inAny?'on-list':''}" onclick="event.stopPropagation();openSaveDD(this,'${ka}')" title="Add to list (l)" aria-label="Add to list">&#9776;<span class="pd-act-label"><span>${inAny?'In a list':'Save'}</span></span></button></span>
-      ${offBtnHTML(p)}
-      <button class="pd-act" onclick="${isHiddenRow(p) ? 'unhidePaper' : 'hidePaper'}('${ka}');${again}" title="${isHiddenRow(p) ? 'Restore paper' : 'Hide paper (restore it from Library)'}" aria-label="${isHiddenRow(p) ? 'Restore paper' : 'Hide paper'}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${isHiddenRow(p) ? '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>' : '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'}</svg><span class="pd-act-label"><span>${isHiddenRow(p) ? 'Restore' : 'Hide'}</span></span></button>
+      ${up ? `<button class="pd-act pd-act-ico" onclick="renameUpload('${ka}')" title="Rename" aria-label="Rename">${ICON_EDIT}<span class="pd-act-label"><span>Rename</span></span></button>
+      <button class="pd-act pd-act-ico" onclick="removeUpload('${ka}')" title="Remove it: its PDF${sid ? ', its supplementary' : ''}, your notes and its chats with Claude are deleted" aria-label="Remove">${ICON_TRASH}<span class="pd-act-label"><span>Remove</span></span></button>` : `${offBtnHTML(p)}
+      <button class="pd-act" onclick="${isHiddenRow(p) ? 'unhidePaper' : 'hidePaper'}('${ka}');${again}" title="${isHiddenRow(p) ? 'Restore paper' : 'Hide paper (restore it from Library)'}" aria-label="${isHiddenRow(p) ? 'Restore paper' : 'Hide paper'}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${isHiddenRow(p) ? '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>' : '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'}</svg><span class="pd-act-label"><span>${isHiddenRow(p) ? 'Restore' : 'Hide'}</span></span></button>`}
       ${isOwner() || pdfSourceOf(p) ? `<button class="pd-read" onclick="openReader('${ka}')" title="${pdfSourceOf(p) ? 'Read the PDF here (r)' : 'Add a PDF to read it here (r)'}"><svg viewBox="0 0 24 24"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>${readLabelHTML(p)}</button>` : ''}
       ${p.url ? `<a class="pd-open" href="${esc(p.url)}" target="_blank" rel="noopener" title="Open the paper's page (o)" aria-label="Open paper"><span class="pd-open-full">Open paper</span><span class="pd-open-short">Open</span><svg viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>` : ''}
     </div>
@@ -15622,16 +15824,17 @@ function renderPaperDetail(p) {
     <div class="pd-kicker">
       ${hasText(p.venue) ? venueLinkHTML(p, 'pd-venue') : ''}
       ${paperDate(p) ? `<span>${esc(paperDate(p))}</span>` : ''}
-      <span class="f-rel rel-${rel}"><i></i>${relLabel(rel)}</span>
+      ${described ? `<span class="f-rel rel-${rel}"><i></i>${relLabel(rel)}</span>` : ''}
+      ${up ? `<span class="pd-private" title="Uploaded by you to review: kept private, never in the public database">${ICON_LOCK}Under review</span>` : ''}
     </div>
     <h1 class="pd-title">${esc(p.title)}</h1>
     ${dek}
-    ${hasText(p.authors) ? `<div class="pd-authors">${esc(p.authors)}</div>` : ''}
+    ${hasText(p.authors) ? `<div class="pd-authors">${esc(p.authors)}</div>` : up && p.described && (_uploads[p.id].about || {}).anonymous ? '<div class="pd-authors">Anonymous authors</div>' : ''}
     ${parseWhy(p) ? `<div class="pd-why"><span class="pd-why-label">Why it's here</span>${whyHTML(p)}</div>` : ''}
   </header>`;
 
   // Reading column
-  let main = '';
+  let main = up && !p.described ? describeStateHTML(p) : '';
   if (hasText(p.summary)) main += `<section class="pd-section"><h2>Summary</h2><div class="pd-prose" data-paper-text="summary">${esc(p.summary)}</div></section>`;
   if (hasText(p.abstract)) main += `<section class="pd-section"><h2>Abstract</h2><div class="pd-prose" data-paper-text="abstract">${esc(p.abstract)}</div></section>`;
   if (hasNotes || (ix && ix.h + ix.c)) main += `<section class="pd-section pd-notes"><h2>Your notes ${canDraw() ? `<button class="pd-edit" onclick="openReader('${ka}', 'new')">+ Type</button><button class="pd-edit" onclick="openReader('${ka}', 'write')" title="Write or draw a note with ${drawWith()}">+ Write</button>` : `<button class="pd-edit" onclick="openReader('${ka}', 'new')">+ Add note</button>`}</h2>${hasNotes ? vn.entries.map(e => `<div class="pd-note"><div class="pd-note-top"><span>${esc(noteDate(e))}</span><button class="rp-icon-btn sm" onclick="openReader('${ka}', '${e.id}')" title="Edit note" aria-label="Edit note">${ICON_EDIT}</button></div>${e.hand ? hwViewHTML(e) : `<div class="pd-prose md" data-pdnote="${e.id}"></div>`}</div>`).join('') : ''}${ix && ix.h + ix.c ? `<div class="pd-notes-meta">${[ix.h && `${ix.h} highlight${ix.h === 1 ? '' : 's'}`, ix.c && `${ix.c} comment${ix.c === 1 ? '' : 's'}`].filter(Boolean).join(', ')} · <button onclick="openReader('${ka}', 'panel')">Open in the reader</button></div>` : ''}</section>`;
@@ -15646,6 +15849,13 @@ function renderPaperDetail(p) {
   if (paperDate(p)) facts.push(['Published', esc(paperDate(p))]);
   if (p.date_found) facts.push(['Added', esc(shortDate(p.date_found))]);
   if (via) facts.push(['Found via', `${via}${why && why.source ? `<span class="pd-sub">${esc(why.source)} alert</span>` : ''}`]);
+  if (up) {
+    const u = _uploads[p.id] || {}, a = u.about || {}, d = _desc.get(p.id);
+    facts.push(['Kept', 'Private, to review<span class="pd-sub">Never in the public database</span>']);
+    if (sid) facts.push(['Also', `Supplementary PDF${(_uploads[sid] || {}).name ? `<span class="pd-sub">${esc(_uploads[sid].name)}</span>` : ''}`]);
+    if (u.video) facts.push([sid ? '' : 'Also', `Video${u.video.name ? `<span class="pd-sub">${esc(u.video.name)}</span>` : ''}`]);
+    if (p.described) facts.push(['Described', d && d.state === 'running' ? 'Claude is writing it again…' : `By Claude, ${esc(shortDate(a.at.slice(0, 10)))}<span class="pd-sub"><button class="pd-redo" onclick="describeAgain('${ka}')" title="Claude reads the paper again and rewrites its headline, summary, interests and topics">Write it again</button>${d && d.state !== 'running' && d.message ? ` · ${esc(d.message)}` : ''}</span>`]);
+  }
   const groups = (p.theme_groups||'').split('|').map(x => x.trim()).filter(Boolean);
   const x = `<svg width="10" height="10" viewBox="0 0 10 10"><line x1="2" y1="2" x2="8" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="8" y1="2" x2="2" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
   const topics = groups.map(g => `<span class="badge badge-group badge-group-edit"><button class="pd-topic-go" onclick="openGroup('${escAttr(g)}')" title="Papers in ${escAttr(g)}">${gdot(norm(g))}${esc(g)}</button><button type="button" class="group-remove" title="Remove topic" aria-label="Remove ${escAttr(g)}" onclick="event.stopPropagation();removeGroupFromPaper('${ka}','${escAttr(g)}')">${x}</button></span>`).join('');
@@ -15653,7 +15863,7 @@ function renderPaperDetail(p) {
 
   const aside = `<aside class="pd-aside">
     <div class="pd-card"><dl class="pd-facts">${facts.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl></div>
-    ${relevanceCardHTML(p)}
+    ${described ? relevanceCardHTML(p) : up && (_desc.get(p.id) || {}).state === 'running' ? '<div class="pd-card rv-card"><h3>Relevance</h3><div class="pd-skel" aria-hidden="true"><i></i><i></i><i></i></div></div>' : ''}
     <div class="pd-card"><h3>Topics</h3><div class="pd-topics paper-detail-tags">${topics}${addBtn}</div></div>
   </aside>`;
 
@@ -15693,20 +15903,22 @@ function updatePaperBar() {
 }
 
 function removeGroupFromPaper(key, groupName) {
-  const p = allPapers.find(pp => paperKey(pp) === key);
+  const p = findPaper(key);
   if (!p) return;
   const groups = (p.theme_groups||'').split('|').map(s => s.trim()).filter(g => g && g !== groupName);
+  if (p.uploaded) return setUploadAbout(p.id, { theme_groups: groups.join('|') });   // (its own record; the page redraws)
   p.theme_groups = groups.join('|');
   _stateDirty = true; showSaveBar(); refresh();
   renderPaperDetail(p);
 }
 
 function addGroupToPaper(key, groupName) {
-  const p = allPapers.find(pp => paperKey(pp) === key);
+  const p = findPaper(key);
   if (!p) return;
   const groups = (p.theme_groups||'').split('|').map(s => s.trim()).filter(Boolean);
   if (groups.includes(groupName)) return;
   groups.push(groupName);
+  if (p.uploaded) return setUploadAbout(p.id, { theme_groups: groups.join('|') });
   p.theme_groups = groups.join('|');
   _stateDirty = true; showSaveBar(); refresh();
   renderPaperDetail(p);
@@ -15719,7 +15931,7 @@ function showRelevancePopup(anchor, key, pinned) {
   if (!pinned && document.querySelector('.relevance-popup[data-pinned]')) return;   // one kept open by a click stays as it is (a hover replacing it made the next click open it again, not close it)
   clearTimeout(_relPopupTimer);
   closeRelevancePopup();
-  const p = allPapers.find(pp => paperKey(pp) === key);
+  const p = findPaper(key);
   if (!p) return;
   const rect = anchor.getBoundingClientRect();
   const popup = document.createElement('div');
@@ -15803,7 +16015,7 @@ function toggleGroupAddDD(btn, key) {
   const wasOpen = dd.classList.contains('open');
   document.querySelectorAll('.group-add-dd.open').forEach(d => d.classList.remove('open'));
   if (wasOpen) return;
-  const p = allPapers.find(pp => paperKey(pp) === key);
+  const p = findPaper(key);
   const current = new Set((p?.theme_groups||'').split('|').map(s => s.trim()).filter(Boolean));
   const confirmed = allGroups.filter(g => g.status === 'confirmed').sort((a,b) => (parseInt(a.display_order)||999) - (parseInt(b.display_order)||999));
   dd.innerHTML = confirmed.map(g => {
@@ -15893,7 +16105,7 @@ function applyHash() {
     hideReader();
     const under = _reader.under; _reader.under = null;
     if (under !== null && hash === under) {   // back to the view underneath, which is still rendered
-      if (hash.startsWith('paper/')) { const pp = allPapers.find(x => x.id === decodeURIComponent(hash.slice(6))); if (pp) renderPaperDetail(pp); }   // notes may have changed
+      if (hash.startsWith('paper/')) { const pp = findPaper(decodeURIComponent(hash.slice(6))); if (pp) renderPaperDetail(pp); }   // notes may have changed
       return;
     }
   }
@@ -15901,7 +16113,6 @@ function applyHash() {
   // Paper detail route
   if (hash.startsWith('paper/')) {
     const id = decodeURIComponent(hash.slice(6));
-    if (id && uploadById(id)) { history.replaceState(null, '', '#read/' + encodeURIComponent(id)); applyHash(); return; }
     if (id) { showPaperDetail(id); return; }
   }
 

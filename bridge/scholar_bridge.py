@@ -25,6 +25,9 @@ Safety:
   * The API key stays in ~/.scholar-bridge/config.json (readable by you alone); the page never sees it.
   * A copy of each uploaded paper's PDF and video (To review) is kept in ~/.scholar-bridge/uploads (/upload): a browser
     can lose its own (it wipes a site's storage when the disk runs low), and another device fetches it from here.
+  * Describing an uploaded paper for its page (/paper/describe): Claude Code gets the paper's text and the interests
+    and topics from the page, and has no tools at all (the paper is confidential: nothing is searched for); what it
+    writes is kept in ~/.scholar-bridge/described until the page has it, and goes when the paper is removed.
 
 Everything lives in ~/.scholar-bridge:  token, config.json, chats/<paper>.json (what the dashboard shows, the paper's
 text, and an API conversation), work/ (Claude Code's working folder: papers/<paper>.pdf, attachments/), py/ (what its
@@ -46,6 +49,7 @@ WORK = os.path.join(HOME, 'work')
 CHATS = os.path.join(HOME, 'chats')
 TOKEN_FILE = os.path.join(HOME, 'token')
 UPLOADS = os.path.join(HOME, 'uploads')   # uploaded papers' PDFs and videos: <id>.pdf, <id>.video (+ .json: name, type)
+DESCRIBED = os.path.join(HOME, 'described')   # what Claude wrote about each uploaded paper (/paper/describe): <id>.json
 CONFIG_FILE = os.path.join(HOME, 'config.json')   # the API key (bridge/api_setup.sh) and which engine Chat uses
 PYLIB = os.path.join(HOME, 'pylib')   # the Anthropic SDK, installed here by api_setup.sh (not into your Python)
 SESSIONS_FILE = os.path.join(HOME, 'sessions.json')
@@ -53,7 +57,7 @@ NO_MCP = os.path.join(HOME, 'no-mcp.json')
 MODELS = {'opus': 'opus', 'sonnet': 'sonnet', 'haiku': 'haiku'}
 API_MODELS = {'opus': 'claude-opus-5-5', 'sonnet': 'claude-sonnet-5-5', 'haiku': 'claude-haiku-5-5'}
 EFFORTS = {'low', 'medium', 'high', 'xhigh', 'max'}   # anything else: the default of Claude Code or of the model
-VERSION = 13  # 2: /paper/add; 3: /topic/tag; 4: the Claude API engine (/engine); 5: copies of uploaded papers (/upload);
+VERSION = 14  # 2: /paper/add; 3: /topic/tag; 4: the Claude API engine (/engine); 5: copies of uploaded papers (/upload);
               # 6: papers to add wait in a queue (/paper/add?id=, /paper/adds), for the extension and the MCP server;
               # 7: lists (/lists: papers into or out of a list; /lists/changes; /paper/add takes lists);
               # 8: stars too (/papers/edit, the same as /lists with star; /papers/changes has both)
@@ -65,12 +69,15 @@ VERSION = 13  # 2: /paper/add; 3: /topic/tag; 4: the Claude API engine (/engine)
               # 12: answers show pictures the tools made ([[image <id>]]: GET /chat/pic; /chat and done carry pics)
               # 13: a review paper's supplementary PDF (an upload of its own; the page tells Claude about it): a quote
               #     from it (supp) says so in the summaries of earlier turns
+              # 14: a review paper's page: Claude describes an uploaded paper (/paper/describe: headline, summary,
+              #     abstract, how it fits the interests), from its text alone, with no tools
 UPLOAD_KINDS = {'pdf': 'application/pdf', 'video': 'video/mp4'}
 UPLOAD_MAX = 4 << 30   # 4 GB
 
 for d in (HOME, WORK, CHATS, os.path.join(WORK, 'papers'), os.path.join(WORK, 'attachments')):
     os.makedirs(d, exist_ok=True)
 os.makedirs(UPLOADS, mode=0o700, exist_ok=True)
+os.makedirs(DESCRIBED, mode=0o700, exist_ok=True)
 if not os.path.exists(NO_MCP):
     with open(NO_MCP, 'w') as f: json.dump({'mcpServers': {}}, f)
 
@@ -123,6 +130,117 @@ def start_topic(name):
             _topic['proc'] = None; job['ended'] = time.time()
     threading.Thread(target=run, daemon=True).start()
     return job
+
+
+# ---------- a paper under review, described for its page (/paper/describe) ----------
+# The page sends the paper's text, the confirmed interests (with their levels) and the confirmed topics; Claude Code
+# answers with the paper's headline, summary, abstract and how it fits them, from that text alone: no tools at all
+# (so no web: the paper is confidential), no session kept on disk. The answer is kept in described/<id>.json until the
+# page has it (it saves it in the paper's encrypted record) and goes with the rest of the paper (/paper/forget).
+_describe = {}   # upload id -> {'state': 'running' | 'error', 'message', 'proc', 'started'}
+DESCRIBE_MD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'describe_upload.md')
+DESCRIBE_TEXT_MAX = 120_000
+DESCRIBE_TIMEOUT = 600
+
+
+def described_path(pid):
+    return os.path.join(DESCRIBED, pid + '.json') if re.fullmatch(r'up-[0-9a-f]{12}', pid or '') else None
+
+
+def clean_description(ans, interests, groups):
+    """What Claude returned, checked: text fields as strings, interests and topics only from the lists it was given."""
+    one = lambda k, n=4000: re.sub(r'[ \t]+', ' ', str(ans.get(k) or '')).strip()[:n]
+    out = {k: one(k) for k in ('title', 'authors', 'venue', 'publishing_date', 'headline', 'notes')}
+    out['abstract'], out['summary'] = one('abstract', 6000), one('summary', 3000)
+    if not out['headline'] or not out['summary']: raise add_paper.Stop('Claude’s answer had no headline or summary.')
+    names = {i['name'] for i in interests}
+    mi = list(dict.fromkeys(m.strip() for m in (ans.get('matched_interests') or []) if isinstance(m, str) and m.strip() in names))
+    st = ans.get('match_strengths') if isinstance(ans.get('match_strengths'), dict) else {}
+    out['matched_interests'] = '|'.join(mi)
+    out['match_strengths'] = '|'.join(f"{m}={st[m] if st.get(m) in ('about', 'partly', 'touches') else 'partly'}" for m in mi)
+    gs = {g['name'] for g in groups}
+    out['theme_groups'] = '|'.join(list(dict.fromkeys(g.strip() for g in (ans.get('theme_groups') or []) if isinstance(g, str) and g.strip() in gs and g.strip().lower() != 'other'))[:3])
+    try: out['residual_score'] = str(max(-1, min(1, int(ans.get('residual_score') or 0))))
+    except Exception: out['residual_score'] = '0'
+    out['relevance_tier'] = ans.get('relevance_tier') if ans.get('relevance_tier') in ('definitely', 'probably', 'mildly') else 'mildly'
+    out['anonymous'] = bool(ans.get('anonymous')) and not out['authors']
+    out['at'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+    return out
+
+
+def describe_prompt(d, interests, groups):
+    lines = ['<interests>'] + [f"- {i['name']} [{i['level']}]" + (f": {i['notes']}" if i.get('notes') else '') for i in interests] + ['</interests>', '', '<topics>']
+    lines += [f"- {g['name']}" + (f": {g['description']}" if g.get('description') else '') for g in groups] + ['</topics>', '']
+    title = re.sub(r'\s+', ' ', str(d.get('title') or '')).strip()[:300].replace('"', "'")
+    lines += [f'<paper title-guess="{title}">', str(d.get('text') or '')[:DESCRIBE_TEXT_MAX], '</paper>', '',
+              'Describe this paper as your instructions say, and answer with the JSON block only.']
+    return '\n'.join(lines)
+
+
+def start_describe(pid, d):
+    """Claude describes an uploaded paper, in the background. d: {text, title, interests: [{name, level, notes}],
+    groups: [{name, description}]} from the page."""
+    def items(v, keys):
+        out = []
+        for x in (v if isinstance(v, list) else [])[:300]:
+            if isinstance(x, dict) and str(x.get('name') or '').strip():
+                out.append({k: re.sub(r'\s+', ' ', str(x.get(k) or '')).strip()[:600] for k in keys})
+        return out
+    interests = [i for i in items(d.get('interests'), ('name', 'level', 'notes')) if i['level'] in ('Core', 'Related', 'Peripheral')]
+    groups = items(d.get('groups'), ('name', 'description'))
+    job = {'state': 'running', 'started': time.time(), 'proc': None}
+    _describe[pid] = job
+
+    def run():
+        try:
+            with open(DESCRIBE_MD) as f: instructions = f.read()
+            args = [claude_bin(), '-p', '--output-format', 'json', '--model', 'opus', '--system-prompt', instructions,
+                    '--tools', '', '--strict-mcp-config', '--mcp-config', NO_MCP, '--setting-sources', '', '--no-session-persistence']
+            env = dict(os.environ); env['PATH'] = os.path.dirname(claude_bin()) + ':' + env.get('PATH', '/usr/bin:/bin')
+            proc = job['proc'] = subprocess.Popen(args, cwd=WORK, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, text=True)
+            try: out, err = proc.communicate(describe_prompt(d, interests, groups), timeout=DESCRIBE_TIMEOUT)
+            except subprocess.TimeoutExpired:
+                proc.kill(); proc.communicate()
+                raise add_paper.Stop('Claude took too long.')
+            if job.get('stopped'): return
+            try: result = json.loads(out or '{}').get('result') or ''
+            except Exception: result = ''
+            if not result: raise add_paper.Stop('Claude Code stopped' + (': ' + err.strip()[-200:] if err.strip() else '.'))
+            m = re.search(r'```(?:json)?\s*(\{[\s\S]*\})\s*```', result) or re.search(r'(\{[\s\S]*\})', result)
+            try: ans = json.loads(m.group(1)) if m else None
+            except Exception: ans = None
+            if not isinstance(ans, dict): raise add_paper.Stop('Claude’s answer couldn’t be read.')
+            about = clean_description(ans, interests, groups)
+            if job.get('stopped'): return
+            write_json(described_path(pid), about, private=True)
+            if _describe.get(pid) is job: del _describe[pid]
+        except add_paper.Stop as e:
+            job.update(state='error', message=str(e))
+        except Exception as e:
+            job.update(state='error', message=(str(e) or 'failed')[-300:])
+        finally:
+            job['proc'] = None
+    threading.Thread(target=run, daemon=True).start()
+    return job
+
+
+def describe_view(pid):
+    """Where describing this paper is: running, done (with what Claude wrote), error (with why), or none."""
+    j = _describe.get(pid)
+    if j and j['state'] == 'running': return {'state': 'running', 'since': j['started']}
+    about = read_json(described_path(pid), None) if described_path(pid) else None
+    if about: return {'state': 'done', 'about': about}
+    if j: return {'state': 'error', 'message': j.get('message') or 'failed'}
+    return {'state': 'none'}
+
+
+def stop_describe(pid):
+    j = _describe.pop(pid, None)
+    if j:
+        j['stopped'] = True
+        if j.get('proc'):
+            try: j['proc'].kill()
+            except Exception: pass
 
 
 def queue_add(text, star, title='', source='', lists=()):
@@ -365,6 +483,8 @@ def forget_paper(pid):
     for kind in UPLOAD_KINDS:
         for path in (upload_path(pid, kind), upload_path(pid, kind, meta=True)):
             if path and os.path.exists(path): os.remove(path); gone += 1
+    stop_describe(pid)
+    if described_path(pid) and os.path.exists(described_path(pid)): os.remove(described_path(pid)); gone += 1
     for t in load_side(pid)['threads'].values():
         if re.fullmatch(r'[0-9a-f-]{36}', t.get('session') or ''): sessions.add(t['session'])
     if os.path.exists(side_file(pid)): os.remove(side_file(pid)); gone += 1
@@ -695,6 +815,10 @@ class Handler(BaseHTTPRequestHandler):
                 try: shutil.copyfileobj(fh, self.wfile, 1 << 20)
                 except (BrokenPipeError, ConnectionResetError): pass
             return
+        if path == '/paper/describe':   # an uploaded paper being described (or done): ?paper=<id>
+            pid = urllib.request.unquote(params.get('paper', ''))
+            if not described_path(pid): return self.reply(400, {'error': 'only uploaded papers'})
+            return self.reply(200, describe_view(pid))
         if path == '/topic/tag':
             return self.reply(200, {'job': _topic['job']})
         if path == '/lists/changes':   # lists changed here lately, newest first
@@ -798,6 +922,17 @@ class Handler(BaseHTTPRequestHandler):
             if not re.fullmatch(r'up-[0-9a-f]{12}', pid): return self.reply(400, {'error': 'only uploaded papers'})
             stop_paper(pid)
             with _chat_lock: return self.reply(200, {'ok': True, 'removed': forget_paper(pid)})
+        if path == '/paper/describe':   # describe an uploaded paper for its page; what's already written, unless again
+            pid = str(data.get('paper', ''))
+            if not described_path(pid): return self.reply(400, {'error': 'only uploaded papers'})
+            if not str(data.get('text') or '').strip(): return self.reply(400, {'error': 'text'})
+            with _lock:
+                v = describe_view(pid)
+                if v['state'] == 'running' or (v['state'] == 'done' and not data.get('again')): return self.reply(200, v)
+                if os.path.exists(described_path(pid)): os.remove(described_path(pid))
+                if sum(j['state'] == 'running' for j in _describe.values()) >= 3: return self.reply(429, {'error': 'Claude is describing other papers; try again in a minute.'})
+                start_describe(pid, data)
+                return self.reply(200, describe_view(pid))
         if path == '/paper/add':   # add a paper you chose: research (Claude, read-only), then publish (add_paper.py); it waits its turn
             text = str(data.get('input', '')).strip()[:2000]
             if not text: return self.reply(400, {'error': 'input'})
