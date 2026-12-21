@@ -1155,7 +1155,7 @@ body.tok-mode .tok-cues { display: block; position: absolute; inset: 0; pointer-
    multiply keeps black words black and tints the paper; on dark pages screen keeps light words light (measured) */
 .reader:not(.dark) .annoLayer { mix-blend-mode: multiply; }
 /* comments and citations are lines in navy, apart from the highlight colours and the site's amber */
-.annoLayer, .annoMarks, .sv-page { --note-line: #8aa4f0; --note-ink: #0f1b3d; --ref-tint: rgba(138,164,240,0.16); }
+.annoLayer, .annoMarks, .sv-page { --note-line: #8aa4f0; --note-ink: #0f1b3d; --ref-tint: rgba(138,164,240,0.16); --land: #8aa4f0; --land-fill: 48%; }   /* --land: where a link or pill takes you (quote-flash, pic-flash); on a dark page it needs more fill to show */
 .anno-hl { position: absolute; inset: 0; opacity: 0.38; transition: opacity 0.2s; }   /* one highlight: its lines inside, at full strength (see annoShapeHTML) */
 .anno-hl.note, .anno-hl.ref { opacity: 1; }   /* lines, not fills */
 .anno-rect { position: absolute; border-radius: 2px; background: var(--hc); }
@@ -1207,7 +1207,7 @@ body.tok-mode .tok-cues { display: block; position: absolute; inset: 0; pointer-
 @media (prefers-reduced-motion: reduce) { .anno-mark::after, .anno-mark svg { transition: none; } }
 .anno-mark:focus-visible::after { box-shadow: 0 0 0 2px var(--accent); }
 /* light pages: deeper colours so highlights and comment lines stay visible on white */
-.reader:not(.dark) .annoLayer, .reader:not(.dark) .annoMarks, .reader:not(.dark) .sv-page { --hl-orange: #ff7a1f; --hl-yellow: #ffd000; --hl-green: #34c26b; --hl-blue: #4b8ef7; --hl-red: #e03a40; --hl-purple: #a66ff2; --note-line: #1f3a8a; --note-ink: #fff; --ref-tint: rgba(31,58,138,0.10); }
+.reader:not(.dark) .annoLayer, .reader:not(.dark) .annoMarks, .reader:not(.dark) .sv-page { --hl-orange: #ff7a1f; --hl-yellow: #ffd000; --hl-green: #34c26b; --hl-blue: #4b8ef7; --hl-red: #e03a40; --hl-purple: #a66ff2; --note-line: #1f3a8a; --note-ink: #fff; --ref-tint: rgba(31,58,138,0.10); --land: #2563eb; --land-fill: 32%; }   /* (a vivid blue, like a text selection: the navy read as grey on the page and was missed) */
 .sel-bar { position: fixed; z-index: 340; display: none; align-items: center; gap: 2px; padding: 3px 4px; background: #1d1d20; border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; box-shadow: 0 8px 26px rgba(0,0,0,0.55); }
 .sel-bar.open { display: flex; }
 .sel-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; background: var(--hc); cursor: pointer; transition: transform 0.12s, border-color 0.12s; }
@@ -1632,9 +1632,16 @@ button.chat-pic-frame:focus-visible { outline: 2px solid var(--accent); outline-
 .pic-view .pdf-modal-x { top: 14px; right: 14px; color: rgba(255,255,255,0.7); }
 .pic-view .pdf-modal-x:hover { background: rgba(255,255,255,0.1); color: #fff; }
 @media (prefers-reduced-motion: reduce) { .pic-view.open, .pic-view figure { animation: none; } }
-.pic-flash { position: absolute; pointer-events: none; border-radius: 4px; background-color: color-mix(in srgb, var(--note-line, #8aa4f0) 14%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--note-line, #8aa4f0) 70%, transparent); opacity: 0; animation: pic-pulse 1.3s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
-@keyframes pic-pulse { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }   /* (opacity: it plays on while the page is busy drawing, as a phone is for a second after a jump) */
-@media (prefers-reduced-motion: reduce) { .pic-flash { animation-duration: 1.6s; animation-timing-function: steps(2, jump-none); } }
+.pic-flash { position: absolute; pointer-events: none; border-radius: 4px; background-color: color-mix(in srgb, var(--land, #8aa4f0) 16%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--land, #8aa4f0) 75%, transparent); opacity: 0; animation: land-pulse 6s ease-out forwards; }
+/* Where you're taken is lit so you can't miss it: three pulses (never quite dark between, so the place stays marked),
+   then it stays lit a while and fades, for a late glance. Opacity only: it plays on while the page is busy drawing,
+   as a phone is for a second after a jump. Shared by quote-flash. */
+@keyframes land-pulse {
+  0% { opacity: 0; } 5% { opacity: 1; } 15% { opacity: 0.2; } 20% { opacity: 1; } 30% { opacity: 0.2; } 35% { opacity: 1; }
+  50% { opacity: 0.6; } 75% { opacity: 0.6; } 100% { opacity: 0; }
+}
+@keyframes land-still { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pic-flash { animation: land-still 4s linear forwards; } }   /* (no blinking: shown steadily, then faded)*/
 .chat-card { border: 1px solid var(--border); border-left: 3px solid var(--hc, var(--accent)); border-radius: 8px; padding: 7px 10px; margin: 8px 0; background: rgba(255,255,255,0.02); }
 .chat-card-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
 .chat-card-btn { font: inherit; font-size: 12px; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--accent); background: none; border: none; cursor: pointer; padding: 1px 4px; border-radius: 5px; transition: background 0.15s; }
@@ -1706,9 +1713,8 @@ button.chat-pic-frame:focus-visible { outline: 2px solid var(--accent); outline-
 .reader-body.fig-select .reader-page, .reader-body.fig-select .textLayer, .reader-body.fig-select .textLayer span { cursor: crosshair !important; user-select: none; -webkit-user-select: none; }
 .reader-body.fig-select { touch-action: none; }
 .fig-box { position: absolute; z-index: 5; border: 1.5px solid var(--accent); background: rgba(251,177,60,0.12); border-radius: 3px; pointer-events: none; }
-.quote-flash { position: absolute; pointer-events: none; border-radius: 3px; margin-left: -3px; padding: 0 3px; box-sizing: content-box; background-color: color-mix(in srgb, var(--note-line, #8aa4f0) 34%, transparent); opacity: 0; animation: quote-pulse 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
-@keyframes quote-pulse { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }   /* (as pic-pulse) */
-@media (prefers-reduced-motion: reduce) { .quote-flash { animation-duration: 1.6s; animation-timing-function: steps(2, jump-none); } .chat-status { animation: none; } }
+.quote-flash { position: absolute; pointer-events: none; border-radius: 3px; margin-left: -3px; padding: 0 3px; box-sizing: content-box; background-color: color-mix(in srgb, var(--land, #8aa4f0) var(--land-fill, 40%), transparent); opacity: 0; animation: land-pulse 6s ease-out forwards; }   /* (as pic-flash) */
+@media (prefers-reduced-motion: reduce) { .quote-flash { animation: land-still 4s linear forwards; } .chat-status { animation: none; } }
 .rp-foot { padding: 8px 14px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
 .rp-locked::before { content: ''; display: block; width: 46px; height: 46px; margin: 0 auto 16px; border-radius: 50%; background: rgba(251,177,60,0.1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbb13c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / 21px no-repeat; }
 .rp-locked { padding: 48px 22px 28px; text-align: center; color: var(--text-secondary); font-size: 13.5px; line-height: 1.6; }
@@ -11691,7 +11697,12 @@ function readerGoTo(pos, pad) {
   const body = document.getElementById('readerBody'), div = body.querySelector(`.reader-page[data-page="${pos.page}"]`);
   if (div) body.scrollTop += div.getBoundingClientRect().top - body.getBoundingClientRect().top + pos.frac * div.offsetHeight - (pad || 0);
 }
-/* Where a jump lands: the top of the whole figure (not its caption) once the page's words are read, else the place itself */
+/* Where a place you're taken to lands in a scroller (its content's px): centred in the view when it fits, else its top
+   `edge` below the view's top (a figure taller than the view: its top, not its middle). Links, quote pills and picture
+   pills all land this way. The browser stops the scroll at either end of the paper, so near them it lands as near as it can. */
+function centredTop(top, bottom, room, edge) { const h = bottom - top; return h + 2 * edge <= room ? top - (room - h) / 2 : top - edge; }
+/* Where a jump lands: the whole figure (not its caption) once the page's words are read, else the place itself.
+   span: the top and bottom of what's lit, as fractions of the page (null for a page link: its top) */
 async function plLanding(doc, dest) {
   const d = await plResolve(doc, dest);
   if (!d) return null;
@@ -11699,24 +11710,35 @@ async function plLanding(doc, dest) {
   const page = await doc.getPage(d.page), [x0, y0, x1, y1] = page.view, W = x1 - x0, H = y1 - y0, top = T ? T.top : d.y;
   const f = y => Math.max(0, Math.min(1, (y1 - y) / H)), frac = top == null ? 0 : f(top);
   const box = (a, t, b, u) => { const l = Math.max(0, (a - x0) / W); return [l, f(t), Math.min(1, (b - x0) / W) - l, f(u) - f(t)]; };   // [left, top, width, height] of the page
-  return { page: d.page, frac, T, box: T && T.boxed ? box(T.x0, T.top, T.x1, T.bottom) : null,
-    marks: T && T.lit ? T.lit.map(r => box(...r)) : top == null || (typeof dest === 'string' && /^page\./.test(dest)) ? [] : [[0.04, frac - 0.004, 0.92, 0.022]] };   // (its words not read yet: a line where it lands)
+  const outline = T && T.boxed ? box(T.x0, T.top, T.x1, T.bottom) : null;
+  const marks = T && T.lit ? T.lit.map(r => box(...r)) : top == null || (typeof dest === 'string' && /^page\./.test(dest)) ? [] : [[0.04, frac - 0.004, 0.92, 0.022]];   // (its words not read yet: a line where it lands)
+  const lit = outline ? [outline] : marks;
+  return { page: d.page, frac, T, box: outline, marks, span: lit.length ? [Math.min(...lit.map(r => r[1])), Math.max(...lit.map(r => r[1] + r[3]))] : null };
+}
+/* How far below the top of a scroller's view a landing's top goes: centred (centredTop), or `edge` for a page link */
+function landingPad(body, div, at, edge) {
+  if (!at.span || !div) return edge;
+  const h = div.offsetHeight, top = at.span[0] * h;
+  return top - centredTop(top, at.span[1] * h, body.clientHeight, edge);
 }
 /* what it landed on, lit for a moment as a passage or a picture cited in chat is: its own lines in blue (a heading,
    an equation, a statement, a footnote), a figure or table outlined. Once its page is drawn, so it isn't spent on a
    blank page (and not if another jump came first). */
 let _plFlashTok = 0;
+const FLASH_MS = 6500;   // (land-pulse's 6 s, with room to spare: then it goes even if animationend never comes)
+/* One place lit at a time: a new jump or pill puts out the last one (it lingers for seconds, maybe on another page) */
+function clearLandings() { document.querySelectorAll('#readerBody :is(.quote-flash, .pic-flash), #svBody :is(.quote-flash, .pic-flash)').forEach(x => x.remove()); }
 async function plFlash(div, at) {
   const tok = ++_plFlashTok;
   if (!div || !at || !await waitFor(() => !div.isConnected || div.querySelector('canvas'), 4000) || tok !== _plFlashTok || !div.isConnected) return;
   const layer = div.querySelector('.annoLayer') || div;
-  div.querySelectorAll('.pl-flash').forEach(x => x.remove());
+  clearLandings();
   const add = (cls, r) => {
     const x = Object.assign(document.createElement('div'), { className: cls + ' pl-flash' });
     Object.assign(x.style, { left: r[0] * 100 + '%', top: r[1] * 100 + '%', width: r[2] * 100 + '%', height: r[3] * 100 + '%' });
     layer.appendChild(x);
     x.addEventListener('animationend', () => x.remove(), { once: true });
-    setTimeout(() => x.remove(), 1800);
+    setTimeout(() => x.remove(), FLASH_MS);
   };
   if (at.box) add('pic-flash', at.box);
   else at.marks.forEach(r => add('quote-flash', r));
@@ -11724,10 +11746,11 @@ async function plFlash(div, at) {
 async function pdfJump(dest) {
   const doc = _reader.doc, at = await plLanding(doc, dest);
   if (!at || doc !== _reader.doc) return;
-  const from = readerPos();
+  const from = readerPos(), body = document.getElementById('readerBody'), div = body.querySelector(`.reader-page[data-page="${at.page}"]`);
+  const frac = at.span ? at.span[0] : at.frac, pad = landingPad(body, div, at, 48);   // (centred where it fits)
   history.replaceState({ ...(history.state || {}), pdfPos: from }, '');
-  history.pushState({ pdfPos: { page: at.page, frac: at.frac, pad: 48 }, pdfFrom: from.page, pdfId: Date.now() }, '');
-  readerGoTo({ page: at.page, frac: at.frac }, 48);
+  history.pushState({ pdfPos: { page: at.page, frac, pad }, pdfFrom: from.page, pdfId: Date.now() }, '');
+  readerGoTo({ page: at.page, frac }, pad);
   readerBackLabel();
   plFlash(document.querySelector(`#readerBody .reader-page[data-page="${at.page}"]`), at);
 }
@@ -12092,13 +12115,14 @@ function svScrollTo(pos, pad) {
 }
 function svRestore() { svScrollTo(SV.pos || { page: 1, frac: 0 }, SV.pos ? 0 : 0); svPageNo(); }
 function svPageNo() { const el = document.getElementById('svPageNo'), p = SV.pos; if (el && SV.doc) el.textContent = `p. ${p ? p.page : 1} / ${SV.doc.numPages}`; }
-/* to a place in the paper: the whole figure, or the heading, a little below its top edge, shown for a moment */
+/* to a place in the paper: the whole figure, or the heading, in the middle of the view, lit for a moment */
 async function svGoTo(dest) {
   const doc = _reader.doc;
   await svLayout();
   const at = await plLanding(doc, dest);
   if (!at || doc !== _reader.doc || !SV.on) return;
-  svScrollTo({ page: at.page, frac: at.frac }, 2);   // (the target's box has its own margin, short of the line above)
+  const body = document.getElementById('svBody'), div = body.querySelector(`.sv-page[data-page="${at.page}"]`);
+  svScrollTo({ page: at.page, frac: at.span ? at.span[0] : at.frac }, landingPad(body, div, at, 2));   // centred where it fits (else the target's own margin, short of the line above)
   svPageNo();
   plFlash(document.querySelector(`#svBody .sv-page[data-page="${at.page}"]`), at);
 }
@@ -13895,14 +13919,15 @@ async function picGo(id) {
   if (!pg) return;
   const b = m.box && !(m.box[0] < 0.02 && m.box[1] < 0.02 && m.box[2] > 0.98 && m.box[3] > 0.98) ? m.box : null;
   const h = pg.offsetHeight, room = body.clientHeight;
-  const top = !b ? pg.offsetTop - 12 : Math.min(pg.offsetTop + b[1] * h - 24, pg.offsetTop + (b[1] + b[3]) / 2 * h - room / 2);   // centred, its top in view
+  const top = !b ? pg.offsetTop - 12 : centredTop(pg.offsetTop + b[1] * h, pg.offsetTop + b[3] * h, room, 24);   // centred, its top in view
   const flash = () => {
     if (!b) return;
+    clearLandings();
     const d = Object.assign(document.createElement('div'), { className: 'pic-flash' });
     Object.assign(d.style, { left: b[0] * 100 + '%', top: b[1] * 100 + '%', width: (b[2] - b[0]) * 100 + '%', height: (b[3] - b[1]) * 100 + '%' });
     (pg.querySelector('.annoLayer') || pg).appendChild(d);
     d.addEventListener('animationend', () => d.remove(), { once: true });
-    setTimeout(() => d.remove(), 1800);
+    setTimeout(() => d.remove(), FLASH_MS);
   };
   const to = Math.max(0, top);
   if (Math.abs(body.scrollTop - to) < 4) return flash();
@@ -14899,16 +14924,17 @@ async function jumpToQuote(page, quote) {
     toast(`That passage is on page ${page}; couldn’t pinpoint the exact words`);
     return;
   }
-  const { pg, rects } = found;
-  const top = Math.max(0, pg.offsetTop + rects[0][1] * pg.offsetHeight - body.clientHeight * 0.3);
+  const { pg, rects } = found, ph = pg.offsetHeight;
+  const top = Math.max(0, centredTop(pg.offsetTop + Math.min(...rects.map(r => r[1])) * ph, pg.offsetTop + Math.max(...rects.map(r => r[1] + r[3])) * ph, body.clientHeight, 24));   // centred, as a link's place
   const pulse = () => {
     const layer = pg.querySelector('.annoLayer') || pg;
+    clearLandings();
     rects.forEach(r => {
       const d = Object.assign(document.createElement('div'), { className: 'quote-flash' });
       Object.assign(d.style, { left: r[0] * 100 + '%', top: r[1] * 100 + '%', width: r[2] * 100 + '%', height: r[3] * 100 + '%' });
       layer.appendChild(d);
       d.addEventListener('animationend', () => d.remove(), { once: true });
-      setTimeout(() => d.remove(), 1500);
+      setTimeout(() => d.remove(), FLASH_MS);
     });
   };
   if (Math.abs(body.scrollTop - top) < 4) return pulse();
