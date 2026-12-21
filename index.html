@@ -1632,13 +1632,13 @@ button.chat-pic-frame:focus-visible { outline: 2px solid var(--accent); outline-
 .pic-view .pdf-modal-x { top: 14px; right: 14px; color: rgba(255,255,255,0.7); }
 .pic-view .pdf-modal-x:hover { background: rgba(255,255,255,0.1); color: #fff; }
 @media (prefers-reduced-motion: reduce) { .pic-view.open, .pic-view figure { animation: none; } }
-.pic-flash { position: absolute; pointer-events: none; border-radius: 4px; background-color: color-mix(in srgb, var(--land, #8aa4f0) 16%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--land, #8aa4f0) 75%, transparent); opacity: 0; animation: land-pulse 6s ease-out forwards; }
-/* Where you're taken is lit so you can't miss it: three pulses (never quite dark between, so the place stays marked),
-   then it stays lit a while and fades, for a late glance. Opacity only: it plays on while the page is busy drawing,
-   as a phone is for a second after a jump. Shared by quote-flash. */
+.pic-flash { position: absolute; pointer-events: none; border-radius: 4px; background-color: color-mix(in srgb, var(--land, #8aa4f0) 16%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--land, #8aa4f0) 75%, transparent); opacity: 0; animation: land-pulse 4s ease-out forwards; }
+/* Where you're taken is lit so you can't miss it: two quick blinks, peaks 0.45 s apart (never quite dark between, so
+   the place stays marked), then it stays lit a while and fades, for a late glance. Opacity only: it plays on while the
+   page is busy drawing, as a phone is for a second after a jump. Shared by quote-flash. */
 @keyframes land-pulse {
-  0% { opacity: 0; } 5% { opacity: 1; } 15% { opacity: 0.2; } 20% { opacity: 1; } 30% { opacity: 0.2; } 35% { opacity: 1; }
-  50% { opacity: 0.6; } 75% { opacity: 0.6; } 100% { opacity: 0; }
+  0% { opacity: 0; } 4% { opacity: 1; } 11% { opacity: 0.15; } 15% { opacity: 1; }
+  25% { opacity: 0.6; } 60% { opacity: 0.6; } 100% { opacity: 0; }
 }
 @keyframes land-still { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pic-flash { animation: land-still 4s linear forwards; } }   /* (no blinking: shown steadily, then faded)*/
@@ -1713,7 +1713,7 @@ button.chat-pic-frame:focus-visible { outline: 2px solid var(--accent); outline-
 .reader-body.fig-select .reader-page, .reader-body.fig-select .textLayer, .reader-body.fig-select .textLayer span { cursor: crosshair !important; user-select: none; -webkit-user-select: none; }
 .reader-body.fig-select { touch-action: none; }
 .fig-box { position: absolute; z-index: 5; border: 1.5px solid var(--accent); background: rgba(251,177,60,0.12); border-radius: 3px; pointer-events: none; }
-.quote-flash { position: absolute; pointer-events: none; border-radius: 3px; margin-left: -3px; padding: 0 3px; box-sizing: content-box; background-color: color-mix(in srgb, var(--land, #8aa4f0) var(--land-fill, 40%), transparent); opacity: 0; animation: land-pulse 6s ease-out forwards; }   /* (as pic-flash) */
+.quote-flash { position: absolute; pointer-events: none; border-radius: 3px; margin-left: -3px; padding: 0 3px; box-sizing: content-box; background-color: color-mix(in srgb, var(--land, #8aa4f0) var(--land-fill, 40%), transparent); opacity: 0; animation: land-pulse 4s ease-out forwards; }   /* (as pic-flash) */
 @media (prefers-reduced-motion: reduce) { .quote-flash { animation: land-still 4s linear forwards; } .chat-status { animation: none; } }
 .rp-foot { padding: 8px 14px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
 .rp-locked::before { content: ''; display: block; width: 46px; height: 46px; margin: 0 auto 16px; border-radius: 50%; background: rgba(251,177,60,0.1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbb13c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / 21px no-repeat; }
@@ -11725,7 +11725,7 @@ function landingPad(body, div, at, edge) {
    an equation, a statement, a footnote), a figure or table outlined. Once its page is drawn, so it isn't spent on a
    blank page (and not if another jump came first). */
 let _plFlashTok = 0;
-const FLASH_MS = 6500;   // (land-pulse's 6 s, with room to spare: then it goes even if animationend never comes)
+const FLASH_MS = 4500;   // (land-pulse's 4 s, with room to spare: then it goes even if animationend never comes)
 /* One place lit at a time: a new jump or pill puts out the last one (it lingers for seconds, maybe on another page) */
 function clearLandings() { document.querySelectorAll('#readerBody :is(.quote-flash, .pic-flash), #svBody :is(.quote-flash, .pic-flash)').forEach(x => x.remove()); }
 async function plFlash(div, at) {
