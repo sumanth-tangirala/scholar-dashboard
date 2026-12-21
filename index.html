@@ -1070,7 +1070,7 @@ body.tok-mode .tok-cues { display: block; position: absolute; inset: 0; pointer-
 .reader-body { flex: 1; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }   /* two-finger pinch zooms the paper, not the page */
 .reader-body:focus { outline: none; }
 /* no PDF on screen (loading, or the picker): only the PDF's own controls go; Notes stays reachable */
-.reader.no-doc .reader-pageno, .reader.no-doc .reader-zoom, .reader.no-doc #readerDarkBtn, .reader.no-doc .rt-more-wrap { visibility: hidden; }
+.reader.no-doc .reader-pageno, .reader.no-doc .reader-zoom, .reader.no-doc #readerFindBtn, .reader.no-doc #readerDarkBtn, .reader.no-doc .rt-more-wrap { visibility: hidden; }
 .reader-pages { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 18px 12px calc(60px + env(safe-area-inset-bottom, 0px)); width: max-content; min-width: 100%; box-sizing: border-box; }
 .reader-page { position: relative; background: #fff; box-shadow: 0 2px 18px rgba(0,0,0,0.5); flex-shrink: 0; }
 .reader-page canvas { display: block; }
@@ -1248,6 +1248,39 @@ body.tok-mode .tok-cues { display: block; position: absolute; inset: 0; pointer-
 .rr-x:hover { background: rgba(255,255,255,0.08); color: var(--text); }
 @media (pointer: coarse) { .reader-return { height: 46px; border-radius: 23px; } .rr-back { height: 38px; border-radius: 19px; } .rr-x { width: 38px; height: 38px; border-radius: 19px; } }
 @media (prefers-reduced-motion: reduce) { .reader-return.open, .reader-return.leaving { animation: none; } }
+/* FIND IN THE PAPER: the bar over the paper's top right (the side view's, when it searches there), as the bar above */
+.find-anchor { position: relative; height: 0; z-index: 32; }   /* (in the column's flow, so the bar sits under the Pencil's strip or full screen's toolbar) */
+.find-bar { position: absolute; top: 10px; right: 18px; display: none; align-items: center; gap: 2px; width: min(380px, calc(100% - 36px)); height: 40px; padding: 0 4px 0 12px; box-sizing: border-box; background: #1d1d20; border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; box-shadow: 0 8px 26px rgba(0,0,0,0.55); font-size: 13px; transform-origin: 100% 0; transition: border-color var(--t-fast) var(--ease); }
+.find-bar.open { display: flex; animation: ui-pop 0.14s ease-out; }
+.find-bar.leaving { display: flex; pointer-events: none; animation: ui-out 0.12s ease-in forwards; }
+.find-bar:focus-within { border-color: rgba(255,255,255,0.28); }
+#svFindAnchor .find-bar { right: 12px; width: min(360px, calc(100% - 24px)); }
+.find-ico { width: 15px; height: 15px; flex: none; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; }
+.find-bar input { flex: 1; min-width: 0; height: 30px; margin-left: 8px; padding: 0; border: none; outline: none; background: none; color: var(--text); font: inherit; font-size: 14px; }
+.find-bar input::placeholder { color: var(--text-muted); }
+.find-count { flex: none; padding: 0 4px 0 8px; color: var(--text-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.find-sep { flex: none; width: 1px; height: 18px; margin: 0 4px; background: rgba(255,255,255,0.12); }
+.find-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px; padding: 0; border: none; border-radius: 7px; background: none; color: var(--text-secondary); cursor: pointer; transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
+html:not(.no-hover) .find-btn:hover { background: rgba(255,255,255,0.08); color: var(--text); }   /* (a tap leaves no hover behind) */
+.find-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.find-btn[aria-disabled="true"] { opacity: 0.35; cursor: default; background: none; }
+.find-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rt-find-btn svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+#readerFindBtn[aria-pressed="true"] { background: rgba(251,177,60,0.14); color: var(--text); }
+@media (pointer: coarse) { .find-bar { height: 46px; } .find-bar input { font-size: 16px; } .find-btn { width: 38px; height: 38px; } }   /* (16px: iOS zooms into a smaller field) */
+@media (max-width: 700px) { .find-bar { top: 8px; left: 8px; right: 8px; width: auto; } }
+@media (prefers-reduced-motion: reduce) { .find-bar.open, .find-bar.leaving { animation: none; } }
+/* the matches: browser find's yellow, the one you're on orange (blue is where a link or pill sent you). Each is ringed,
+   apart from your own highlights, which are fills. Under the words, blending with the page as highlights do */
+.findLayer { position: absolute; inset: 0; z-index: 0; pointer-events: none; mix-blend-mode: screen; }
+.reader:not(.dark) .findLayer { mix-blend-mode: multiply; }
+.find-hit { position: absolute; margin: -1px 0 0 -1px; padding: 1px; box-sizing: content-box; border-radius: 2px; background: rgba(255, 221, 51, 0.55); box-shadow: 0 0 0 1px rgba(214, 168, 0, 0.75); }
+.find-hit.cur { background: rgba(255, 150, 30, 0.75); box-shadow: 0 0 0 1.5px #f07c00; }
+.reader.dark .find-hit { background: rgba(255, 221, 51, 0.5); box-shadow: 0 0 0 1px rgba(255, 221, 51, 0.7); }
+.reader.dark .find-hit.cur { background: rgba(255, 160, 50, 0.8); box-shadow: 0 0 0 1.5px #ffa733; }
+.find-hit.pop { animation: find-pop 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }   /* the one you're taken to grows into place, so the eye finds it */
+@keyframes find-pop { from { transform: scale(1.45); } }
+@media (prefers-reduced-motion: reduce) { .find-hit.pop { animation: none; } }
 /* A figure, table, equation or statement in its card, cut from its page (PEEK) */
 .ref-card.peek { width: 548px; padding: 4px 8px 8px; overflow: hidden; }
 .ref-card .pk-head { display: flex; align-items: center; gap: 4px; height: 38px; padding-left: 4px; }
@@ -2625,7 +2658,7 @@ html.no-hover .lp-row:hover, html.no-hover .lp-row:focus-within { background: no
 html.no-hover .lp-row:hover .lp-h { color: #ececef; }
 html.no-hover .lp-row .lp-more:not(:has(.p-detail-panel.open)) { grid-template-rows: 0fr; opacity: 0; }
 html.no-hover .lp-rail-item:hover:not(.on) { background: none; color: var(--text-secondary); }
-html.no-hover .sel-icon:active, html.no-hover .sel-dot:active, html.no-hover .ink-bar .ink-size:active, html.no-hover .pencil-mode button:active, html.no-hover .reader-docs button:active, html.no-hover .reader-btn:active, html.no-hover .rp-icon-btn:active, html.no-hover .rp-text-btn:active { transform: scale(0.88); transition-duration: 0.06s; }
+html.no-hover .sel-icon:active, html.no-hover .find-btn:active, html.no-hover .sel-dot:active, html.no-hover .ink-bar .ink-size:active, html.no-hover .pencil-mode button:active, html.no-hover .reader-docs button:active, html.no-hover .reader-btn:active, html.no-hover .rp-icon-btn:active, html.no-hover .rp-text-btn:active { transform: scale(0.88); transition-duration: 0.06s; }
 html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.on):active, html.no-hover .reader-btn:active, html.no-hover .rp-icon-btn:active, html.no-hover .rp-text-btn:active { background: rgba(255,255,255,0.08); }
 @media (pointer: coarse) {
   /* fingers need ~36px: chips, toggles and small action buttons grow on touch screens only (desktop keeps its density) */
@@ -2874,6 +2907,7 @@ html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.o
           <button class="reader-btn reader-zoom-label" id="readerZoomLabel" onclick="readerZoom(0)" title="Fit to width">Fit</button>
           <button class="reader-btn" onclick="readerZoom(1)" title="Zoom in (+)" aria-label="Zoom in">+</button>
         </span>
+        <button class="reader-btn rt-find-btn" id="readerFindBtn" onclick="findToggle()" title="Find in the paper (⌘F)" aria-label="Find in the paper" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></button>
         <button class="reader-btn" id="readerDarkBtn" onclick="toggleReaderDark()" title="Dark pages (d)" aria-label="Dark pages" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2" style="fill:none;stroke:currentColor;stroke-width:1.8"/><path d="M12 3.8a8.2 8.2 0 0 1 0 16.4z"/></svg></button>
         <button class="reader-btn reader-zen-btn" id="readerZenBtn" onclick="enterZen()" title="Full screen: just the paper and one toolbar (f)" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       </span>
@@ -2899,6 +2933,15 @@ html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.o
   <div class="reader-split">
     <div class="reader-col">
       <div class="ink-bar" id="inkBar" role="toolbar" aria-label="Pens and erasers"></div>
+      <div class="find-anchor" id="findAnchor"><div class="find-bar" id="findBar" role="search" aria-label="Find in the paper">
+        <svg class="find-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+        <input id="findInput" type="text" placeholder="Find in the paper" aria-label="Find in the paper" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        <span class="find-count" id="findCount" aria-live="polite"></span>
+        <span class="find-sep"></span>
+        <button class="find-btn" id="findPrev" onpointerdown="if (event.pointerType === 'mouse') event.preventDefault()" onclick="findStep(-1)" title="Previous (Shift Enter)" aria-label="Previous match"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button class="find-btn" id="findNext" onpointerdown="if (event.pointerType === 'mouse') event.preventDefault()" onclick="findStep(1)" title="Next (Enter)" aria-label="Next match"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button class="find-btn" onclick="findClose(true)" title="Close (Esc)" aria-label="Close find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div></div>
       <div class="reader-body" id="readerBody" tabindex="-1"></div>
       <div class="reader-return" id="readerReturn" role="group" aria-label="Back to where you were"><button class="rr-back" onclick="readerReturnGo()" title="Back (u)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Back to where you were <span class="rr-where"></span></button><span class="rr-sep"></span><button class="rr-x" onclick="readerReturnClose()" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     </div>
@@ -2907,7 +2950,7 @@ html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.o
       <section class="rp-pane" id="notesPane" aria-label="Notes"></section>
       <div class="rp-split" id="rpSplit" role="separator" tabindex="0" aria-label="Resize notes and chat" title="Drag to resize · double-click to even out"></div>
       <section class="rp-pane" id="chatPane" aria-label="Chat"></section>
-      <section class="rp-pane" id="viewPane" aria-label="The paper, side by side"><div class="rp-head"></div><div class="sv-body" id="svBody" tabindex="-1"></div></section>
+      <section class="rp-pane" id="viewPane" aria-label="The paper, side by side"><div class="rp-head"></div><div class="find-anchor" id="svFindAnchor"></div><div class="sv-body" id="svBody" tabindex="-1"></div></section>
     </aside>
   </div>
   <div class="pdf-modal" id="pdfModal" role="dialog" aria-modal="true" aria-label="Change PDF" onclick="if (event.target === this) closePdfModal()">
@@ -2996,6 +3039,7 @@ html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.o
         <dt class="owner-only"><kbd>w</kbd></dt><dd class="owner-only">Write on the page with the mouse (or the Pencil), or stop; <kbd>&#8984;</kbd> <kbd>z</kbd> undoes a stroke</dd>
         <dt><kbd>d</kbd></dt><dd>Dark pages</dd>
         <dt><kbd>v</kbd></dt><dd>The paper side by side: a second view of it beside, scrolled on its own (Paper, in the panel)</dd>
+        <dt><kbd>&#8984;</kbd> <kbd>f</kbd></dt><dd>Find in the paper (in the side view, if that&rsquo;s where you are; in Notes or Chat, the browser&rsquo;s own find). Then <kbd>Enter</kbd> or <kbd>&#8984;</kbd> <kbd>g</kbd>: the next match; with <kbd>Shift</kbd>: the one before</dd>
         <dt><kbd>f</kbd></dt><dd>Full screen</dd>
         <dt class="owner-only"><kbd>p</kbd></dt><dd class="owner-only">A paper you&rsquo;re reviewing that has a supplementary PDF: switch between the two</dd>
         <dt class="owner-only"><kbd>&#8984;</kbd> <kbd>Enter</kbd></dt><dd class="owner-only">Save the note or comment you&rsquo;re writing</dd>
@@ -3005,7 +3049,7 @@ html.no-hover .sel-icon:not(.on):active, html.no-hover .ink-bar .ink-size:not(.o
         <dt class="owner-only"><kbd>Tab</kbd> <kbd>Shift</kbd> <kbd>Tab</kbd></dt><dd class="owner-only">On a list item: nest it under the item above, or move it back out</dd>
         <dt class="owner-only"><kbd>$</kbd> <kbd>{</kbd></dt><dd class="owner-only">Over selected text in a note, comment or chat: wrap it in $&hellip;$ (again: $$&hellip;$$) or {&hellip;}</dd>
         <dt class="owner-only"><kbd>&larr;</kbd> <kbd>&rarr;</kbd></dt><dd class="owner-only">Adjusting a highlight: move the end that has focus by a word (<kbd>Esc</kbd> puts it back)</dd>
-        <dt><kbd>Esc</kbd></dt><dd>Close a comment, clear the selection, leave full screen, close the reader</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Close a comment, clear the selection, close find, leave full screen, close the reader</dd>
       </dl></section>
     </div>
   </div>
@@ -8694,7 +8738,7 @@ function hideReader() {
   videoClose();
   endAdjust(true);
   finishNotesEdit();
-  closeAnnoCard(); refCardClose(); hideSelBar(); closeCiteDD(); endInk(); exitZen(true); readerReturnShow(null);
+  closeAnnoCard(); refCardClose(); hideSelBar(); closeCiteDD(); endInk(); exitZen(true); readerReturnShow(null); findClose(false);
   const wasOpen = el.classList.contains('open');
   if (!wasOpen && _reader.leaveClear) return;   // already on its way out
   el.classList.remove('open');
@@ -8979,7 +9023,7 @@ async function drawReaderPage(div) {
   try {
     const tc = await page.getTextContent();
     await new lib.TextLayer({ textContentSource: tc, container: tl, viewport: vp }).render();
-    if (token === _reader.token) { alignTextLayer(tl, tc, page); plMarkPage(div); }
+    if (token === _reader.token) { alignTextLayer(tl, tc, page); plMarkPage(div); div._words = tl; findOnDraw(div); }
   } catch (e) {}
   plAnalyze(_reader.doc);
 }
@@ -9438,6 +9482,7 @@ document.addEventListener('keydown', e => {
     else if (_acId) closeAnnoCard();
     else if (document.getElementById('selBar').classList.contains('open')) { hideSelBar(); window.getSelection().removeAllRanges(); }
     else if (document.getElementById('chatAskSel')) { document.getElementById('chatAskSel').remove(); window.getSelection().removeAllRanges(); }
+    else if (FIND.open) findClose(true);
     else if (Ink.on && !pencilDevice()) setPencilMode('read');   // the mouse stops writing first
     else if (document.getElementById('reader').classList.contains('zen')) exitZen();   // full screen: Esc leaves it first
     else closeReader();
@@ -12091,6 +12136,7 @@ async function svDraw(div, again) {
   div.querySelectorAll('canvas').forEach(c => { c.width = 0; c.height = 0; c.remove(); });   // (a redraw at a new width: the sharp one takes over)
   div.insertBefore(canvas, div.firstChild);
   plShowPage(div, canvas, links);
+  findOnDraw(div);
 }
 function svRelease(div) {
   if (!div.dataset.drawn) return;
@@ -12238,6 +12284,7 @@ function setInkTool(tool, color, size) {
 }
 /* The Pencil's tools, at the top of the paper (not over the notes/chat panel) */
 const ICON_PANEL = '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M14.5 4v16M17 8.5h1.5M17 11.5h1.5"/></svg>';
+const ICON_FIND = '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>';
 const ICON_MIN = '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
 function pencilSwitchHTML() {
   if (!isOwner()) return '';
@@ -12307,7 +12354,7 @@ function renderInkBar() {
   // the switch on the left, the chosen mode's tools in the middle, and in full screen Notes and the way out on the right
   const shellKept = morphInto(bar, `<div class="zb-side">${pencilSwitchHTML()}</div><div class="ink-tools zb-mid" data-mode="${Pencil.mode}"></div><div class="zb-side zb-right"></div>`, '.ink-tools, .zb-right');
   const right = bar.querySelector('.zb-right');
-  if (!morphInto(right, zen ? (reader.classList.contains('panel-open') || !isOwner() ? '' : `<button class="sel-icon" onclick="toggleReaderPanel(true)" title="Notes and chat" aria-label="Notes and chat">${ICON_PANEL}</button>`) + `<button class="sel-icon" onclick="exitZen()" title="Leave full screen" aria-label="Leave full screen">${ICON_MIN}</button>` : '') && barShown(bar)) replay(right, 'swap');   // full screen's own buttons fade in
+  if (!morphInto(right, zen ? `<button class="sel-icon" onclick="findToggle()" title="Find in the paper (${findKeyName('F')})" aria-label="Find in the paper">${ICON_FIND}</button>` + (reader.classList.contains('panel-open') || !isOwner() ? '' : `<button class="sel-icon" onclick="toggleReaderPanel(true)" title="Notes and chat" aria-label="Notes and chat">${ICON_PANEL}</button>`) + `<button class="sel-icon" onclick="exitZen()" title="Leave full screen" aria-label="Leave full screen">${ICON_MIN}</button>` : '') && barShown(bar)) replay(right, 'swap');   // full screen's own buttons fade in
   const mid = bar.querySelector('.ink-tools');
   if (!morphInto(mid, tools) && was && was !== Pencil.mode && bar.classList.contains('open')) {   // Highlight <-> Write: the tools cross-fade
     mid.classList.remove('swap'); void mid.offsetWidth; mid.classList.add('swap');
@@ -14828,6 +14875,15 @@ function hiddenDoc(id) {   // that PDF, opened once for a while (a few blocks in
 async function locateQuoteHidden(id, page, quote) {
   const doc = await hiddenDoc(id);
   if (!doc || !(page >= 1 && page <= doc.numPages)) return null;
+  return hiddenTextPage(doc, page, div => {
+    const r = findQuoteRange(div, quote), pr = div.getBoundingClientRect();
+    const rects = r ? mergeLineRects([...r.getClientRects()].filter(x => x.width > 1 && x.height > 1).map(x => [(x.left - pr.left) / pr.width, (x.top - pr.top) / pr.height, x.width / pr.width, x.height / pr.height])) : [];
+    return rects.length ? { rects, quote: r.toString().replace(/\s+/g, ' ').trim(), fp: (doc.fingerprints || [])[0] } : null;
+  });
+}
+/* A page's words laid out off screen as the reader lays them (its scale, the paper's own fonts), for fn(div) to read
+   where words are (as fractions of the page, they hold at any size) */
+async function hiddenTextPage(doc, page, fn) {
   const lib = await loadPdfJs(), pg = await doc.getPage(page), scale = _reader.scale || 1.5, vp = pg.getViewport({ scale });   // (at the reader's scale: laid out as it would be there)
   const div = Object.assign(document.createElement('div'), { className: 'reader-page' });
   div.setAttribute('aria-hidden', 'true');
@@ -14843,9 +14899,7 @@ async function locateQuoteHidden(id, page, quote) {
     const tc = await pg.getTextContent();
     await new lib.TextLayer({ textContentSource: tc, container: tl, viewport: vp }).render();
     alignTextLayer(tl, tc, pg);
-    const r = findQuoteRange(div, quote), pr = div.getBoundingClientRect();
-    const rects = r ? mergeLineRects([...r.getClientRects()].filter(x => x.width > 1 && x.height > 1).map(x => [(x.left - pr.left) / pr.width, (x.top - pr.top) / pr.height, x.width / pr.width, x.height / pr.height])) : [];
-    return rects.length ? { rects, quote: r.toString().replace(/\s+/g, ' ').trim(), fp: (doc.fingerprints || [])[0] } : null;
+    return fn(div);
   } finally { div.remove(); }
 }
 /* A whole answer as a note (Claude's words: it has the sparkle too); its highlights and comments become citations */
@@ -14943,6 +14997,322 @@ async function jumpToQuote(page, quote) {
   body.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
+
+/* ===== FIND IN THE PAPER =====
+   ⌘F (Ctrl+F elsewhere) while the PDF has focus, or the magnifier in the reader's bar, searches the PDF on screen
+   instead of the page: a bar over the paper's top right (over the side view's, when that's where you are), every
+   match marked yellow, the one you're on orange, and how many. Enter or ⌘G: the next; Shift+Enter or ⇧⌘G: the one
+   before; Esc or × closes it and leaves you there (Back, and Back to where you were, return to where you were
+   reading). With Notes or Chat in focus, ⌘F stays the browser's own find. Words match as in a browser's find (any
+   case, accents, ligatures) and forgive a PDF's text: a space or hyphen you type may be missing from it, and a word
+   broken at a line's end with a hyphen is found whole. Each page's words are read once per PDF (getTextContent);
+   where a match sits on its page comes from the drawn words, or (the side view, a page not drawn) from the words laid
+   out off screen as the reader lays them. The same words switch with the PDF (Paper | Supplementary): searched there. */
+const FIND = { open: false, view: 'main', q: '', re: null, hits: [], cur: -1, seq: 0, doc: null, rects: new Map(), timer: 0, busy: null, pop: -1, ret: null, home: null, ptr: 'main' };
+const FIND_MAX = 5000;   // (enough for any word worth stepping through; a letter or two stops counting there)
+const _findWords = new WeakMap();   // PDF -> each page's text as find reads it (promises)
+const findMod = e => (MOD_KEY === '⌘' ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) && !e.altKey;
+function findKeyName(k) { return MOD_KEY === '⌘' ? '⌘' + k : 'Ctrl+' + k; }
+/* one character as find compares it: no case, no accents, ligatures spelled out, any quote, dash or space alike */
+const FIND_QUOTES = { '‘': "'", '’': "'", '‚': "'", '‛': "'", '′': "'", '“': '"', '”': '"', '„': '"', '‟': '"', '″': '"' };
+function findFold(c) {
+  if (c === '­') return '';   // (a soft hyphen)
+  const n = c.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+  return FIND_QUOTES[n] || (/^[‐-―−]$/.test(n) ? '-' : n.replace(/\s/g, ' '));
+}
+/* A page's text to search, from its pieces in order ({ s } a run of words, with its text node once drawn; null where a
+   line ends), and for each character the piece and offset it came from */
+function findText(pieces) {
+  const out = [], map = [], last = () => out[out.length - 1];
+  pieces.forEach((p, pi) => {
+    if (!p) {
+      while (last() === ' ') { out.pop(); map.pop(); }
+      if (last() === '-' && /\p{L}/u.test(out[out.length - 2] || '')) { out.pop(); map.pop(); return; }   // a word broken at the line's end: whole again
+      if (out.length) { out.push(' '); map.push(null); }
+      return;
+    }
+    for (let i = 0; i < p.s.length; i++) {
+      const f = findFold(p.s[i]);
+      for (let j = 0; j < f.length; j++) {
+        if (f[j] === ' ' && (!out.length || last() === ' ')) continue;
+        out.push(f[j]); map.push([pi, i]);
+      }
+    }
+  });
+  return { text: out.join(''), map };
+}
+/* what was typed, as a pattern: a space or hyphen inside it may be missing in the PDF (or be the other) */
+function findRegex(q) {
+  const t = findText([{ s: String(q || '') }]).text.trim();
+  if (!t) return null;
+  let src = '';
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i], inner = i > 0 && i < t.length - 1;
+    src += c === ' ' ? ' ?' : c === '-' && inner ? '[- ]?' : c.replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&');
+  }
+  return new RegExp(src, 'g');
+}
+function findPages(doc) {
+  let pages = _findWords.get(doc);
+  if (!pages) {
+    pages = [];
+    for (let i = 1; i <= doc.numPages; i++) pages.push(doc.getPage(i).then(pg => pg.getTextContent()).then(tc => {
+      const pieces = [];   // as PDF.js's text layer lays them: a span for each piece with words, a <br> where a line ends
+      tc.items.forEach(it => { if (it.str === undefined) return; if (it.str) pieces.push({ s: it.str }); if (it.hasEOL) pieces.push(null); });
+      return findText(pieces).text;
+    }).catch(() => ''));
+    _findWords.set(doc, pages);
+  }
+  return pages;
+}
+/* the same pieces from laid-out words (a text layer), with their text nodes */
+function findPieces(tl) {
+  const out = [];
+  (function walk(el) {
+    for (const n of el.childNodes) {
+      if (n.nodeName === 'BR') out.push(null);
+      else if (n.nodeName === 'SPAN') {
+        if (n.classList.contains('markedContent')) walk(n);
+        else if (n.firstChild && n.firstChild.nodeType === 3 && n.firstChild.data) out.push({ s: n.firstChild.data, node: n.firstChild });
+      }
+    }
+  })(tl);
+  return out;
+}
+/* each match on a page whose words are laid out: its rectangles, as fractions of the page */
+function findRectsIn(div, re) {
+  const tl = div.querySelector('.textLayer'), pr = div.getBoundingClientRect();
+  if (!tl || !re || !pr.width) return null;
+  const pieces = findPieces(tl), { text, map } = findText(pieces);
+  return [...text.matchAll(re)].map(m => {
+    const a = map[m.index], b = map[m.index + m[0].length - 1];
+    if (!a || !b) return [];
+    const r = document.createRange();
+    r.setStart(pieces[a[0]].node, a[1]); r.setEnd(pieces[b[0]].node, b[1] + 1);
+    return mergeLineRects([...r.getClientRects()].filter(x => x.width > 0.5 && x.height > 1).map(x => [(x.left - pr.left) / pr.width, (x.top - pr.top) / pr.height, x.width / pr.width, x.height / pr.height]));
+  });
+}
+/* where this search's matches are on page n: from the reader's drawn words, else laid out off screen (once a search) */
+function findRectsOf(n) {
+  let p = FIND.rects.get(n);
+  if (!p) {
+    const re = FIND.re, doc = FIND.doc;
+    p = (async () => {
+      const pg = document.querySelector(`#readerBody .reader-page[data-page="${n}"]`);
+      const r = pg && _reader.doc === doc && pg._words && pg._words.isConnected ? findRectsIn(pg, re) : null;
+      return r || hiddenTextPage(doc, n, div => findRectsIn(div, re));
+    })().catch(() => null);
+    FIND.rects.set(n, p);
+  }
+  return p;
+}
+function findBody() { return document.getElementById(FIND.view === 'sv' ? 'svBody' : 'readerBody'); }
+function findPageDiv(n) { return findBody().querySelector(`${FIND.view === 'sv' ? '.sv-page' : '.reader-page'}[data-page="${n}"]`); }
+const findTop = rs => Math.min(...rs.map(x => x[1]));
+/* where to search from: the match you're on, else the top of the view */
+async function findWhere(doc) {
+  const h = FIND.cur >= 0 && FIND.doc === doc && FIND.hits[FIND.cur];
+  if (h) { const rs = await findRectsOf(h.page), r = rs && rs[h.k]; return { page: h.page, frac: r && r.length ? findTop(r) - 0.001 : 0 }; }
+  return (FIND.view === 'sv' ? svPos() : readerPos()) || { page: 1, frac: 0 };
+}
+/* the first match at or after a place (dir 1), or the last one before it (dir -1), going round at the ends */
+async function findAfter(from, dir) {
+  const hits = FIND.hits;
+  if (!hits.length) return -1;
+  let i = -1;
+  if (dir > 0) i = hits.findIndex(h => h.page >= from.page);
+  else for (let j = hits.length - 1; j >= 0; j--) if (hits[j].page <= from.page) { i = j; break; }
+  if (i < 0) return dir > 0 ? 0 : hits.length - 1;
+  if (hits[i].page === from.page) {   // on that page, the match's height on it decides
+    const rs = await findRectsOf(from.page), y = h => { const r = rs && rs[h.k]; return r && r.length ? findTop(r) : 0; };
+    if (dir > 0) { while (i < hits.length && hits[i].page === from.page && y(hits[i]) < from.frac) i++; if (i >= hits.length) i = 0; }
+    else { while (i >= 0 && hits[i].page === from.page && y(hits[i]) >= from.frac) i--; if (i < 0) i = hits.length - 1; }
+  }
+  return i;
+}
+/* search for what's typed; scroll: go to the first match from where you are (else just mark them all) */
+async function findRun(scroll) {
+  const seq = ++FIND.seq, doc = _reader.doc;
+  if (FIND.doc !== doc) { FIND.cur = -1; FIND.hits = []; FIND.doc = doc; }   // another PDF: nothing of the last one's applies
+  const from = scroll && doc ? await findWhere(doc) : null;
+  if (seq !== FIND.seq) return;
+  FIND.re = findRegex(FIND.q); FIND.hits = []; FIND.cur = -1; FIND.rects = new Map();
+  findClearMarks();
+  if (!FIND.re || !doc) return findCount();
+  findCount('…');
+  const texts = FIND.busy = Promise.all(findPages(doc));
+  const pages = await texts;
+  if (seq !== FIND.seq) return;
+  FIND.busy = null;
+  const hits = [];
+  pages.forEach((t, i) => { let k = 0; for (const m of t.matchAll(FIND.re)) { if (hits.length >= FIND_MAX) return; hits.push({ page: i + 1, k: k++ }); } });
+  FIND.hits = hits;
+  findPaintAll();
+  if (!hits.length || !scroll) return findCount();
+  const i = await findAfter(from, 1);
+  if (seq === FIND.seq) findShow(i);
+}
+async function findStep(dir) {
+  if (!FIND.open) return;
+  const inp = document.getElementById('findInput');
+  if (FIND.timer || FIND.q !== inp.value) { clearTimeout(FIND.timer); FIND.timer = 0; FIND.q = inp.value; return findRun(true); }   // typed, and Enter at once: that search, from where you are
+  if (FIND.busy) await FIND.busy;
+  const n = FIND.hits.length, seq = FIND.seq;
+  if (!n) return;
+  const i = FIND.cur < 0 ? await findAfter(await findWhere(FIND.doc), dir) : (FIND.cur + dir + n) % n;
+  if (seq === FIND.seq) findShow(i);
+}
+/* to match i: centred in the view if it isn't already in sight (below the bar), and marked as the one you're on */
+async function findShow(i) {
+  const h = FIND.hits[i], seq = FIND.seq;
+  if (!h) return;
+  FIND.cur = i; findCount();
+  const rs = await findRectsOf(h.page);
+  if (seq !== FIND.seq || FIND.cur !== i || !FIND.open) return;
+  const body = findBody(), div = findPageDiv(h.page);
+  if (!div) return;
+  const r = rs && rs[h.k] && rs[h.k].length ? rs[h.k] : null;
+  const pr = div.getBoundingClientRect(), br = body.getBoundingClientRect();
+  const y0 = pr.top - br.top + body.scrollTop, x0 = pr.left - br.left + body.scrollLeft;
+  const top = y0 + (r ? findTop(r) : 0) * pr.height, bottom = r ? y0 + Math.max(...r.map(x => x[1] + x[3])) * pr.height : top + 40;
+  const clear = document.getElementById('findBar').offsetHeight + 22;   // (the bar covers the view's top)
+  let st = body.scrollTop, sl = body.scrollLeft;
+  if (top < st + clear || bottom > st + body.clientHeight - 24) st = Math.max(0, centredTop(top, bottom, body.clientHeight, clear));
+  if (r) {   // zoomed in: across too
+    const left = x0 + Math.min(...r.map(x => x[0])) * pr.width, right = x0 + Math.max(...r.map(x => x[0] + x[2])) * pr.width;
+    if (left < sl + 8 || right > sl + body.clientWidth - 8) sl = Math.max(0, (left + right - body.clientWidth) / 2);
+  }
+  if (Math.abs(st - body.scrollTop) > 1 || Math.abs(sl - body.scrollLeft) > 1) {
+    if (FIND.view === 'main' && !FIND.home) FIND.home = { pos: readerPos(), top: body.scrollTop };   // where you were reading
+    body.scrollTop = st; body.scrollLeft = sl;
+    if (FIND.view === 'main') findLanded(); else { SV.pos = svPos() || SV.pos; svPageNo(); }
+  }
+  FIND.pop = i; findMark();
+}
+/* Once find has taken you more than a screen from where you were reading, that's a step in history, as a link's jump
+   is (PDF LINKS): Back, and Back to where you were, return there. Later moves only move where the step lands. */
+function findLanded() {
+  const body = document.getElementById('readerBody'), st = history.state || {}, at = readerPos(), land = { page: at.page, frac: at.frac, pad: 0 };
+  if (FIND.ret && st.pdfId === FIND.ret && _rr.closed !== FIND.ret) history.replaceState({ ...st, pdfPos: land }, '');
+  else {
+    if (!FIND.home || Math.abs(body.scrollTop - FIND.home.top) <= body.clientHeight) return;   // (still within a screen of it: scrolling back is easy)
+    history.replaceState({ ...st, pdfPos: FIND.home.pos }, '');
+    FIND.ret = Date.now();
+    history.pushState({ pdfPos: land, pdfFrom: FIND.home.pos.page, pdfId: FIND.ret }, '');
+  }
+  readerBackLabel();
+  _rr.land = at.page + at.frac;   // (reading on well away from here still puts Back to where you were away)
+}
+/* the marks: each drawn page's matches, in a layer under its words */
+async function findPaint(div) {
+  const n = +div.dataset.page, mine = FIND.open ? FIND.hits.filter(h => h.page === n) : [];
+  if (!mine.length || !div.querySelector('canvas')) { const old = div.querySelector(':scope > .findLayer'); if (old) old.remove(); return; }
+  const seq = FIND.seq, rs = await findRectsOf(n);
+  if (seq !== FIND.seq || !FIND.open || !div.isConnected || !rs) return;
+  const cur = FIND.hits[FIND.cur], here = cur && cur.page === n, pop = here && FIND.pop === FIND.cur;
+  const layer = Object.assign(document.createElement('div'), { className: 'findLayer' });
+  layer.innerHTML = mine.map(h => (rs[h.k] || []).map(r => `<div class="find-hit${here && cur.k === h.k ? ' cur' + (pop ? ' pop' : '') : ''}" data-k="${h.k}" style="left:${r[0] * 100}%;top:${r[1] * 100}%;width:${r[2] * 100}%;height:${r[3] * 100}%"></div>`).join('')).join('');
+  if (pop) FIND.pop = -1;
+  const old = div.querySelector(':scope > .findLayer'); if (old) old.remove();
+  div.insertBefore(layer, div.querySelector(':scope > .textLayer'));
+}
+function findClearMarks() { document.querySelectorAll('.findLayer').forEach(l => l.remove()); }
+function findPaintAll() {
+  findClearMarks();
+  if (FIND.open) findBody().querySelectorAll(FIND.view === 'sv' ? '.sv-page[data-drawn]' : '.reader-page[data-drawn]').forEach(findPaint);
+}
+/* the one you're on: orange (and grown into place, once), the others yellow */
+function findMark() {
+  document.querySelectorAll('.find-hit.cur').forEach(e => e.classList.remove('cur', 'pop'));
+  const h = FIND.hits[FIND.cur], div = h && findPageDiv(h.page), els = div ? div.querySelectorAll(`:scope > .findLayer .find-hit[data-k="${h.k}"]`) : [];
+  els.forEach(e => { e.classList.add('cur'); if (FIND.pop === FIND.cur && !reduceMotion()) replay(e, 'pop'); });
+  if (els.length) FIND.pop = -1;   // (not drawn yet: it grows in when its page is drawn)
+}
+/* a page just drawn, in the view find is searching: its marks (or, the PDF changed under it, the search again there) */
+function findOnDraw(div) {
+  if (!FIND.open || !div.closest(FIND.view === 'sv' ? '#svBody' : '#readerBody')) return;
+  if (FIND.doc !== _reader.doc) findRun(false);
+  else findPaint(div);
+}
+function findCount(state) {
+  const el = document.getElementById('findCount'), n = FIND.hits.length, more = n >= FIND_MAX ? '+' : '', N = n.toLocaleString() + more;
+  el.textContent = state || (!FIND.re ? '' : !n ? 'No matches' : FIND.cur < 0 ? `${N} ${n === 1 ? 'match' : 'matches'}` : `${(FIND.cur + 1).toLocaleString()} of ${N}`);
+  ['findPrev', 'findNext'].forEach(id => document.getElementById(id).setAttribute('aria-disabled', n ? 'false' : 'true'));
+}
+/* Which view ⌘F is for: the side view's, the paper's, or none (Notes, Chat, a dialog: the browser's own find).
+   t: what has focus (the page itself: where the last click or tap was) */
+function findViewOf(t) {
+  const r = document.getElementById('reader');
+  if (!r.classList.contains('open') || r.classList.contains('no-doc') || !_reader.doc) return null;
+  if (document.querySelector('#vaultOverlay.open, #macOverlay.open, #pdfModal.open, #picView.open, #keysHelp.open, #genericOverlay.open')) return null;
+  const svShown = () => document.getElementById('svBody').clientHeight > 0;
+  const el = t && t.nodeType === 1 && t !== document.body && t !== document.documentElement ? t : null;
+  if (!el) return FIND.ptr === 'panel' ? null : FIND.ptr === 'sv' && svShown() ? 'sv' : 'main';
+  if (el.closest('#findBar')) return FIND.view;
+  if (el.closest('#svBody')) return 'sv';
+  if (el.closest('#readerPanel')) return null;
+  return el.closest('#reader') ? 'main' : null;
+}
+function findOpen(view) {
+  const doc = _reader.doc;
+  if (!doc || document.getElementById('reader').classList.contains('no-doc')) return;
+  view = view === 'sv' && document.getElementById('svBody').clientHeight > 0 ? 'sv' : 'main';
+  const bar = document.getElementById('findBar'), inp = document.getElementById('findInput'), was = FIND.open, moved = was && FIND.view !== view;
+  if (moved) findClearMarks();
+  FIND.view = view;
+  const home = document.getElementById(view === 'sv' ? 'svFindAnchor' : 'findAnchor');
+  if (bar.parentNode !== home) home.appendChild(bar);
+  const sel = window.getSelection(), said = sel && !sel.isCollapsed && sel.anchorNode && findBody().contains(sel.anchorNode) ? String(sel).replace(/\s+/g, ' ').trim() : '';
+  FIND.open = true; popIn(bar); findBtnPaint();
+  inp.focus({ preventScroll: true });
+  if (said && said.length <= 120 && said !== inp.value) { inp.value = said; FIND.q = said; findRun(true); }   // selected words: find them
+  else if (!was || moved || FIND.doc !== doc) { FIND.q = inp.value; findRun(false); }   // the last search, marked again; Enter goes to the first from here
+  inp.select();
+  findPages(doc);   // (the words are read while you type)
+}
+function findClose(back) {
+  if (!FIND.open) return;
+  const bar = document.getElementById('findBar'), inBar = bar.contains(document.activeElement);
+  FIND.open = false; FIND.seq++; FIND.cur = -1; FIND.home = null; clearTimeout(FIND.timer); FIND.timer = 0;
+  fadeAway(bar); findClearMarks(); findBtnPaint();
+  if (back && inBar) findBody().focus({ preventScroll: true });   // the keys go on to the paper (scrolling, ⌘F again)
+}
+function findToggle() { if (FIND.open && FIND.view === 'main') findClose(true); else findOpen('main'); }
+function findBtnPaint() { const b = document.getElementById('readerFindBtn'); if (b) b.setAttribute('aria-pressed', FIND.open && FIND.view === 'main' ? 'true' : 'false'); }
+(function () {
+  const inp = document.getElementById('findInput');
+  document.getElementById('readerFindBtn').title = `Find in the paper (${findKeyName('F')})`;
+  document.getElementById('findNext').title = `Next (Enter or ${findKeyName('G')})`;
+  document.getElementById('findPrev').title = `Previous (Shift Enter or ${MOD_KEY === '⌘' ? '⇧⌘G' : 'Ctrl+Shift+G'})`;
+  inp.addEventListener('input', () => { clearTimeout(FIND.timer); FIND.timer = setTimeout(() => { FIND.timer = 0; FIND.q = inp.value; findRun(true); }, 120); });
+  inp.addEventListener('keydown', e => {   // its own keys (the reader's are off while typing)
+    const k = (e.key || '').toLowerCase();
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); findStep(e.shiftKey ? -1 : 1); }
+    else if (e.key === 'Escape') { e.preventDefault(); findClose(true); }
+    else if (k === 'g' && findMod(e)) { e.preventDefault(); findStep(e.shiftKey ? -1 : 1); }
+    else if (k === 'f' && findMod(e) && !e.shiftKey) { e.preventDefault(); inp.select(); }
+    else return;
+    e.stopPropagation();
+  });
+  // ⌘F and ⌘G, for the PDF in focus
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || !findMod(e)) return;
+    const k = (e.key || '').toLowerCase();
+    if (!(k === 'f' && !e.shiftKey) && k !== 'g') return;
+    const v = findViewOf(e.target);
+    if (!v || (k === 'g' && !FIND.open && !FIND.q)) return;
+    e.preventDefault();
+    if (k === 'f') findOpen(v);
+    else { if (!FIND.open || FIND.view !== v) findOpen(v); findStep(e.shiftKey ? -1 : 1); }
+  });
+  document.addEventListener('pointerdown', e => {   // where you last clicked or tapped, for when nothing has focus
+    const t = e.target && e.target.closest ? e.target : null;
+    if (!t || !t.closest('#reader') || t.closest('#findBar')) return;
+    FIND.ptr = t.closest('#svBody') ? 'sv' : t.closest('#readerPanel') ? 'panel' : 'main';
+  }, true);
+  // the side view closed (or its tab changed) while find was searching it: find closes too
+  if (window.ResizeObserver) new ResizeObserver(() => { if (FIND.open && FIND.view === 'sv' && !document.getElementById('svBody').clientHeight) findClose(false); }).observe(document.getElementById('svBody'));
+})();
 
 /* --- citing highlights in notes: [[cite:ID p.N "quote"]] ---
    Stored as plain text so notes stay portable; shown everywhere as a pill (citePillHTML). */
